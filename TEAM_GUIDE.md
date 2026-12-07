@@ -246,7 +246,168 @@ erDiagram
 
 ---
 
-## 5. Quy trình Git & Chống Conflict cho nhóm 5 người
+## 5. Quy trình nghiệp vụ chi tiết & Hợp đồng JSON nội bộ
+
+> Toàn bộ 5 thành viên bắt buộc tuân thủ đúng 6 quy trình nghiệp vụ dưới đây để logic giữa Storefront (TV 4, TV 5) và Admin Panel (TV 2, TV 3, TV 5) khớp 100%, không bị lệch trạng thái hay sai lệch tồn kho / doanh thu.
+
+### 5.1. Quy trình Vòng đời Đơn hàng & Thanh toán (Order State Machine)
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending : Khách đặt hàng (trừ tồn kho)
+    pending --> confirmed : Admin xác nhận đơn
+    pending --> cancelled : Khách hoặc Admin hủy (hoàn kho)
+    confirmed --> shipping : Admin bàn giao vận chuyển + mã vận đơn
+    confirmed --> cancelled : Admin hủy (hoàn kho)
+    shipping --> completed : Giao thành công (COD -> payment_status = paid)
+    completed --> [*]
+    cancelled --> [*]
+```
+
+- **Quy tắc chuyển trạng thái bắt buộc (Admin & Khách)**:
+  - **Khách hàng** chỉ được hủy đơn khi `order_status === 'pending'` (kiểm soát bằng `OrderPolicy::cancel`).
+  - **Admin** chỉ được chuyển tiến theo luồng hợp lệ: `pending → confirmed → shipping → completed`, hoặc hủy (`cancelled`) khi đơn còn ở `pending` / `confirmed`. **Cấm** chuyển ngược từ `completed` hoặc `cancelled` về trạng thái trước đó, và **cấm** hủy khi đã `shipping` / `completed`.
+- **Đồng bộ `payment_status`**:
+  - Đơn `payment_method === 'cod'` khi chuyển sang `order_status = 'completed'` → tự động cập nhật `payment_status = 'paid'`.
+  - Đơn đã có `payment_status === 'paid'` (vd chuyển khoản QR) mà Admin hủy → tự động cập nhật `payment_status = 'refunded'`.
+- **Quy tắc tính tiền & phí vận chuyển thống nhất** (phải khớp giữa Giỏ hàng, Checkout, Promo Bar & Seeder):
+  - `subtotal` = tổng `unit_price * quantity` của các món trong giỏ.
+  - `discount_amount` = `$coupon->calculateDiscount($subtotal)` (bằng `0` nếu không có mã hợp lệ).
+  - `shipping_fee` = **`0₫`** nếu `subtotal >= 2.000.000₫`, ngược lại **`35.000₫`**.
+  - `total_amount` = `max(0, $subtotal - $discount_amount + $shipping_fee)`.
+  - **Sinh mã đơn hàng**: `SNK-YYYYMMDD-XXXX` (vd `SNK-20261207-0007`, đảm bảo `unique`).
+
+### 5.2. Quy trình Tồn kho, Biến thể & Tính giá (Inventory & Checkout Flow)
+
+```mermaid
+sequenceDiagram
+    participant C as Khách hàng (Browser)
+    participant S as CheckoutController
+    participant DB as MySQL (Transaction)
+
+    C->>S: POST /checkout (địa chỉ + phương thức TT)
+    S->>DB: BEGIN TRANSACTION
+    loop Từng món trong session('cart')
+        S->>DB: SELECT ... FROM sneaker_variants WHERE id=? FOR UPDATE
+        alt stock < quantity
+            S->>DB: ROLLBACK
+            S-->>C: Redirect /cart + lỗi "Sản phẩm không đủ tồn kho"
+        end
+    end
+    S->>DB: INSERT orders & order_items (lưu đầy đủ snapshot)
+    S->>DB: UPDATE sneaker_variants SET stock = stock - quantity
+    S->>DB: UPDATE coupons SET used_count = used_count + 1 (nếu có mã)
+    S->>DB: COMMIT
+    S-->>C: Xóa session('cart','coupon_code') → Redirect /checkout/success/{order}
+```
+
+- **Quy tắc giá hiển thị thống nhất** (TV 1, TV 2, TV 4, TV 5 dùng chung Accessor có sẵn trên Model):
+  - Giá sản phẩm cha: `$sneaker->effective_price` (`sale_price ?? price`).
+  - Giá biến thể khi mua: `$variant->final_price` (`price_override ?? sneaker->effective_price`).
+- **Quy tắc hoàn kho khi hủy đơn (chống nhân đôi tồn kho)**:
+  - Chỉ hoàn kho **đúng 1 lần** khi chuyển từ trạng thái `!== 'cancelled'` sang `'cancelled'`:
+    ```php
+    DB::transaction(function () use ($order, $reason) {
+        $locked = Order::where('id', $order->id)->lockForUpdate()->with('items')->firstOrFail();
+        if ($locked->order_status === 'cancelled') {
+            return; // Đã hủy trước đó -> không hoàn kho lần 2
+        }
+        foreach ($locked->items as $item) {
+            if ($item->variant_id) {
+                SneakerVariant::where('id', $item->variant_id)->increment('stock', $item->quantity);
+            }
+        }
+        $locked->update([
+            'order_status' => 'cancelled',
+            'payment_status' => $locked->payment_status === 'paid' ? 'refunded' : $locked->payment_status,
+            'cancelled_reason' => $reason,
+        ]);
+    });
+    ```
+- **Hiển thị hết hàng trên Storefront**:
+  - Ô Size có `stock <= 0` bị gạch chéo & `disabled`.
+  - Nếu toàn bộ biến thể của 1 đôi giày đều hết hàng (`variants_sum_stock == 0`) → nút "Thêm vào giỏ" đổi thành *"Tạm hết hàng"* (`disabled`).
+
+### 5.3. Quy trình Áp mã giảm giá (Coupon Lifecycle)
+1. Khách nhập mã ở trang Giỏ hàng/Checkout → chuẩn hóa `strtoupper(trim($code))` → tra `Coupon::where('code', $code)->first()`.
+2. Kiểm tra đủ **5 điều kiện** bằng `$coupon->isValidForAmount($subtotal)` (đã cài sẵn trong `App\Models\Coupon`):
+   - `is_active === true`
+   - `starts_at === null || now() >= starts_at`
+   - `expires_at === null || now() <= expires_at`
+   - `usage_limit === null || used_count < usage_limit`
+   - `$subtotal >= min_order_amount`
+3. Nếu không hợp lệ → trả thông báo tiếng Việt cụ thể (*"Mã đã hết hạn"*, *"Đơn tối thiểu 1.000.000₫"*, *"Mã đã hết lượt sử dụng"*).
+4. Tính tiền giảm bằng `$coupon->calculateDiscount($subtotal)` (tự áp trần `max_discount_amount` với loại `percent`).
+5. **Bắt buộc kiểm tra lại mã một lần nữa bên trong `DB::transaction()` lúc chốt đơn** (tránh trường hợp giữa lúc áp mã và lúc bấm đặt hàng, mã đã hết lượt dùng).
+
+### 5.4. Quy trình Xóa an toàn & Khóa tài khoản (SoftDeletes & Data Integrity)
+- **Sản phẩm Sneaker (`sneakers`)**:
+  - Nút **Xóa** ở danh sách → Soft Delete (`$sneaker->delete()`), **KHÔNG** xóa file ảnh để còn khôi phục được.
+  - Ở màn hình **Thùng rác (`?trash=1`)**:
+    - **Khôi phục** → `Sneaker::withTrashed()->findOrFail($id)->restore()`.
+    - **Xóa vĩnh viễn** → xóa vật lý `thumbnail_path` + toàn bộ `images[].image_path` trên `Storage::disk('public')` (trừ link `http*`), sau đó `$sneaker->forceDelete()`. Lịch sử `order_items` vẫn nguyên vẹn nhờ `nullOnDelete()` + snapshot.
+- **Thương hiệu & Danh mục (`brands`, `categories`)**:
+  - Trước khi xóa nên hiển thị xác nhận kèm số sản phẩm đang gắn (`withCount('sneakers')`); khi xóa, DB tự chuyển `brand_id` / `category_id` của sản phẩm sang `NULL` (`nullOnDelete()`), không làm mất sản phẩm.
+- **Tài khoản (`users`)**:
+  - **Không xóa cứng tài khoản** đã phát sinh đơn hàng; Admin chỉ bật/tắt `is_active` (khóa/mở) và **cấm Admin tự khóa chính mình** (`$user->id === auth()->id()`).
+
+### 5.5. Quy trình Đánh giá xác thực (Verified Purchase Review)
+1. Chỉ người dùng đã đăng nhập (`auth`) được gửi đánh giá (`rating`: 1–5 bắt buộc, `fit_feedback`: `runs_small|true_to_size|runs_large`, `comment`).
+2. Mỗi khách chỉ có **tối đa 1 đánh giá cho mỗi mẫu giày** (`unique(['user_id', 'sneaker_id'])`) — nếu gửi lại thì dùng `Review::updateOrCreate(...)` để cập nhật đánh giá cũ.
+3. Tự động xác thực *"Đã mua hàng"*: truy vấn đơn hàng của khách có `order_status = 'completed'` chứa `sneaker_id` đang đánh giá → nếu tồn tại thì gắn `order_id` vào bản ghi `reviews` để giao diện hiện badge xanh **"Đã mua hàng"**.
+4. Trang chi tiết chỉ hiển thị đánh giá `Review::approved()` (`is_approved = true`); Admin (TV 3) có quyền ẩn/hiện hoặc xóa đánh giá vi phạm.
+
+### 5.6. Hợp đồng JSON nội bộ (Contract giao tiếp giữa TV 4 ↔ TV 5)
+
+Để TV 4 (Trang chi tiết, Navbar live search, Wishlist) và TV 5 (Giỏ hàng, API địa chỉ) code song song mà ghép vào chạy ngay không lệch tên field, **bắt buộc giữ đúng định dạng JSON sau**:
+
+1. **Thêm vào giỏ hàng — `POST /cart/add`** (TV 5 viết backend, TV 4 gọi từ trang chi tiết PDP):
+   - **Request JSON**:
+     ```json
+     { "variant_id": 12, "quantity": 1 }
+     ```
+   - **Response `200 OK`**:
+     ```json
+     {
+       "ok": true,
+       "message": "Đã thêm vào giỏ hàng!",
+       "cart_count": 3,
+       "subtotal": 5380000
+     }
+     ```
+   - **Response `422 Unprocessable Entity`** (vượt tồn kho / biến thể không hợp lệ):
+     ```json
+     { "ok": false, "message": "Chỉ còn 2 đôi size 42 trong kho." }
+     ```
+
+2. **Tìm kiếm Live AJAX — `GET /api/sneakers/search?q=air`** (TV 4 viết cả backend & JS):
+   - **Response `200 OK`**: Mảng tối đa 6 phần tử:
+     ```json
+     [
+       {
+         "name": "Nike Air Force 1 '07 Triple White",
+         "brand": "Nike",
+         "style_code": "CW2288-111",
+         "price_formatted": "2.690.000 ₫",
+         "thumb_url": "/storage/sneakers/cw2288-111.jpg",
+         "url": "/sneakers/nike-air-force-1-07-triple-white"
+       }
+     ]
+     ```
+
+3. **Thả tim Wishlist AJAX — `POST /wishlist/toggle/{sneaker}`** (TV 4 viết):
+   - Nếu chưa đăng nhập → trả `401` (JS tự chuyển `window.location.href = '/login'`).
+   - **Response `200 OK`**:
+     ```json
+     { "ok": true, "favorited": true, "message": "Đã thêm vào danh sách yêu thích." }
+     ```
+
+4. **API Hành chính VN Proxy — `GET /api/locations/provinces`, `/districts/{code}`, `/wards/{code}`** (TV 5 viết):
+   - **Response `200 OK`**: Mảng các đối tượng `{ "code": 79, "name": "Thành phố Hồ Chí Minh" }`; nếu API nguồn lỗi/timeout trả `[]` (`200 OK`) để frontend tự mở ô input nhập tay dự phòng.
+
+---
+
+## 6. Quy trình Git & Chống Conflict cho nhóm 5 người
 
 1. Nhánh `main` chỉ chứa mã nguồn chạy sạch và pass `php artisan test`.
 2. Mỗi thành viên tạo nhánh riêng từ `main`:
@@ -266,7 +427,7 @@ erDiagram
 
 ---
 
-## 6. Phân chia công việc chi tiết cho 5 thành viên
+## 7. Phân chia công việc chi tiết cho 5 thành viên
 
 ### Thành viên 1 (Nhóm trưởng / Bạn) — Kiến trúc lõi, Auth/RBAC, Hệ giao diện, Tích hợp & Kiểm thử
 
@@ -470,7 +631,7 @@ erDiagram
 
 ---
 
-## 7. Lộ trình thực hiện & Phân công Báo cáo cuối kỳ
+## 8. Lộ trình thực hiện & Phân công Báo cáo cuối kỳ
 
 | Giai đoạn | Nội dung trọng tâm | Kết quả đầu ra |
 | :--- | :--- | :--- |
@@ -487,7 +648,7 @@ erDiagram
 
 ---
 
-## 8. Bảng xử lý nhanh các lỗi thường gặp
+## 9. Bảng xử lý nhanh các lỗi thường gặp
 
 | Lỗi gặp phải | Nguyên nhân | Cách khắc phục |
 | :--- | :--- | :--- |
