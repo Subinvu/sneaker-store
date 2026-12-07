@@ -1,0 +1,68 @@
+<?php
+
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Shop\HomeController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| 1. PHÂN HỆ KHÁCH HÀNG (STOREFRONT)
+|--------------------------------------------------------------------------
+*/
+Route::get('/', [HomeController::class, 'index'])->name('shop.home');
+
+// [TV 4] Danh sách lọc sản phẩm, chi tiết giày, tìm kiếm live AJAX, Wishlist & Review
+// Route::get('/sneakers', [ProductController::class, 'index'])->name('shop.products.index');
+// Route::get('/sneakers/{sneaker:slug}', [ProductController::class, 'show'])->name('shop.products.show');
+// Route::get('/api/sneakers/search', [ProductController::class, 'ajaxSearch'])->middleware('throttle:60,1')->name('api.sneakers.search');
+
+// [TV 5] Giỏ hàng AJAX, Checkout + API Hành chính VN & Đơn hàng của khách (OrderPolicy)
+// Route::prefix('cart')->name('shop.cart.')->group(function () { ... });
+// Route::prefix('api/locations')->middleware('throttle:60,1')->group(function () { ... });
+
+/*
+|--------------------------------------------------------------------------
+| 2. ĐIỀU HƯỚNG SAU ĐĂNG NHẬP & HỒ SƠ CÁ NHÂN (BREEZE)
+|--------------------------------------------------------------------------
+*/
+Route::get('/dashboard', function () {
+    return auth()->user()->isAdmin()
+        ? redirect()->route('admin.dashboard')
+        : redirect()->route('shop.home');
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| 3. PHÂN HỆ QUẢN TRỊ VIÊN (ADMIN PANEL - YÊU CẦU AUTH + ROLE:ADMIN)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('home');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        // [TV 2] CRUD Sneaker + Biến thể + Gallery + Thùng rác SoftDeletes
+        // Route::resource('sneakers', SneakerController::class);
+        // Route::post('sneakers/{id}/restore', [SneakerController::class, 'restore'])->whereNumber('id')->name('sneakers.restore');
+        // Route::delete('sneakers/{id}/force', [SneakerController::class, 'forceDelete'])->whereNumber('id')->name('sneakers.force-delete');
+
+        // [TV 3] CRUD Thương hiệu, Danh mục, Banner, Mã giảm giá, User & Review
+        // Route::resource('brands', BrandController::class)->except(['show']);
+        // Route::resource('categories', CategoryController::class)->except(['show']);
+        // Route::resource('banners', BannerController::class)->except(['show']);
+        // Route::resource('coupons', CouponController::class)->except(['show']);
+
+        // [TV 5] Quản lý Đơn hàng Admin
+        // Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'update']);
+    });
+
+require __DIR__.'/auth.php';

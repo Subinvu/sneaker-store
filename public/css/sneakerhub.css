@@ -1,0 +1,385 @@
+/* ==========================================================================
+   SneakerHub Monochrome Design System (Bootstrap 5.3 Companion)
+   Style: Minimalist Monochrome Gallery · Soft-Rounded (8-10px)
+   Palette: 90% Neutral (#FFF / #F5F5F5) · 8% Ink (#111) · <=2% Semantic Tint
+   ========================================================================== */
+
+:root {
+  --sh-bg: #ffffff;
+  --sh-surface: #f5f5f5;
+  --sh-surface-hover: #eeeeee;
+  --sh-border: #e5e7eb;
+  --sh-border-strong: #d1d5db;
+  --sh-ink: #111111;
+  --sh-ink-hover: #2d2d2d;
+  --sh-muted: #6b7280;
+  --sh-danger: #b91c1c;
+  --sh-success: #15803d;
+  --sh-warning: #b45309;
+  --sh-radius-sm: 6px;
+  --sh-radius: 10px;
+  --sh-radius-lg: 14px;
+  --sh-font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  font-family: var(--sh-font);
+  color: var(--sh-ink);
+  background-color: var(--sh-bg);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.55;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Typography utilities */
+.sh-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sh-muted);
+}
+
+.sh-price {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--sh-ink);
+}
+
+.sh-price-old {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  color: var(--sh-muted);
+  text-decoration: line-through;
+}
+
+/* Promo bar & Header */
+.sh-promo-bar {
+  background-color: var(--sh-ink);
+  color: #f9fafb;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+}
+
+.sh-navbar {
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--sh-border);
+}
+
+.sh-brand-mark {
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sh-ink);
+}
+
+.sh-nav-link {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #374151;
+  padding: 0.5rem 0.85rem !important;
+  border-radius: var(--sh-radius-sm);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.sh-nav-link:hover,
+.sh-nav-link.active {
+  color: var(--sh-ink);
+  background-color: var(--sh-surface);
+}
+
+.sh-search-wrap {
+  position: relative;
+  min-width: 220px;
+}
+
+.sh-search-input {
+  background-color: var(--sh-surface);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding-left: 2.3rem;
+  font-size: 0.875rem;
+  color: var(--sh-ink);
+}
+
+.sh-search-input:focus {
+  background-color: #ffffff;
+  border-color: var(--sh-ink);
+  box-shadow: none;
+}
+
+.sh-search-icon {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sh-muted);
+  pointer-events: none;
+}
+
+.sh-icon-btn {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--sh-ink);
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sh-icon-btn:hover {
+  background-color: var(--sh-surface);
+  border-color: var(--sh-border);
+  color: var(--sh-ink);
+}
+
+/* Monochrome Buttons */
+.btn-sh-primary {
+  background-color: var(--sh-ink);
+  color: #ffffff;
+  border: 1px solid var(--sh-ink);
+  border-radius: 8px;
+  font-weight: 500;
+  padding: 0.6rem 1.25rem;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-sh-primary:hover,
+.btn-sh-primary:focus {
+  background-color: var(--sh-ink-hover);
+  border-color: var(--sh-ink-hover);
+  color: #ffffff;
+}
+
+.btn-sh-outline {
+  background-color: #ffffff;
+  color: var(--sh-ink);
+  border: 1px solid var(--sh-border-strong);
+  border-radius: 8px;
+  font-weight: 500;
+  padding: 0.6rem 1.25rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-sh-outline:hover,
+.btn-sh-outline:focus {
+  border-color: var(--sh-ink);
+  background-color: var(--sh-surface);
+  color: var(--sh-ink);
+}
+
+/* Hero Carousel */
+.sh-hero-slide {
+  position: relative;
+  border-radius: var(--sh-radius-lg);
+  overflow: hidden;
+  background-color: #18181b;
+  min-height: 400px;
+}
+
+@media (max-width: 767.98px) {
+  .sh-hero-slide {
+    min-height: 300px;
+  }
+}
+
+.sh-hero-slide img {
+  width: 100%;
+  height: 440px;
+  object-fit: cover;
+  filter: brightness(0.74);
+}
+
+@media (max-width: 767.98px) {
+  .sh-hero-slide img {
+    height: 320px;
+  }
+}
+
+.sh-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(17, 17, 17, 0.78) 0%, rgba(17, 17, 17, 0.35) 55%, rgba(17, 17, 17, 0.08) 100%);
+  display: flex;
+  align-items: center;
+}
+
+/* Brand pills strip */
+.sh-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 1.15rem;
+  border: 1px solid var(--sh-border);
+  border-radius: 999px;
+  background-color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--sh-ink);
+  transition: all 0.15s ease;
+}
+
+.sh-brand-pill:hover {
+  border-color: var(--sh-ink);
+  background-color: var(--sh-ink);
+  color: #ffffff;
+}
+
+/* Minimalist Sneaker Product Card */
+.sh-product-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sh-card-media {
+  background-color: var(--sh-surface);
+  aspect-ratio: 4 / 3;
+  border-radius: var(--sh-radius);
+  overflow: hidden;
+  position: relative;
+}
+
+.sh-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.sh-product-card:hover .sh-card-media img {
+  transform: scale(1.04);
+}
+
+.sh-sale-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background-color: var(--sh-danger);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
+  letter-spacing: 0.02em;
+}
+
+.sh-wishlist-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 231, 235, 0.9);
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--sh-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.sh-wishlist-btn:hover {
+  background-color: #ffffff;
+  border-color: var(--sh-ink);
+}
+
+.sh-swatch-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 17, 17, 0.22);
+  display: inline-block;
+}
+
+.sh-card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--sh-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+/* Interactive Size Tile Grid (PDP) */
+.sh-size-tile {
+  border: 1px solid var(--sh-border-strong);
+  background-color: #ffffff;
+  color: var(--sh-ink);
+  border-radius: 8px;
+  padding: 0.6rem 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.sh-size-tile:hover:not(:disabled) {
+  border-color: var(--sh-ink);
+}
+
+.sh-size-tile.active {
+  background-color: var(--sh-ink);
+  border-color: var(--sh-ink);
+  color: #ffffff;
+}
+
+.sh-size-tile:disabled {
+  background-color: #f3f4f6;
+  color: #9ca3af;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+/* Soft Status Badges (Muted, Never Neon) */
+.sh-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.28rem 0.62rem;
+  border-radius: 999px;
+}
+
+.sh-badge-success { background-color: #dcfce7; color: #166534; }
+.sh-badge-warning { background-color: #fef3c7; color: #92400e; }
+.sh-badge-danger  { background-color: #fee2e2; color: #991b1b; }
+.sh-badge-info    { background-color: #e0f2fe; color: #075985; }
+.sh-badge-neutral { background-color: #f3f4f6; color: #374151; }
+
+/* Footer */
+.sh-footer {
+  background-color: #fafafa;
+  border-top: 1px solid var(--sh-border);
+  color: var(--sh-muted);
+  font-size: 0.875rem;
+}
+
+.sh-footer a:hover {
+  color: var(--sh-ink);
+}
+
+/* Bootstrap 5 Pagination override to Monochrome */
+.pagination .page-link {
+  color: var(--sh-ink);
+  border-color: var(--sh-border);
+  border-radius: 6px;
+  margin: 0 2px;
+}
+
+.pagination .page-item.active .page-link {
+  background-color: var(--sh-ink);
+  border-color: var(--sh-ink);
+  color: #ffffff;
+}

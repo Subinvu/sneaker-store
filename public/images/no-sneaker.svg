@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" fill="none">
+  <rect width="600" height="420" rx="16" fill="#F1F5F9"/>
+  <path d="M120 265c12-42 36-78 68-92 18-8 34 10 56 26 24 18 58 26 94 12 20-8 42-2 64 14 26 18 58 22 76 34 12 8 14 28 2 38-14 12-46 18-112 18H166c-34 0-52-18-46-50z" fill="#CBD5E1"/>
+  <path d="M132 292h342c6 12-6 23-32 23H164c-26 0-38-11-32-23z" fill="#94A3B8"/>
+  <text x="300" y="365" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600">SneakerHub — Chưa có ảnh sản phẩm</text>
+</svg>

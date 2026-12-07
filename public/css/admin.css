@@ -1,0 +1,105 @@
+/* ==========================================================================
+   SneakerHub Admin Panel (Minimalist Monochrome · Shopify/Linear Inspired)
+   ========================================================================== */
+
+:root {
+  --sh-sidebar-w: 256px;
+  --sh-admin-bg: #f8f9fa;
+  --sh-sidebar-bg: #111827;
+}
+
+body.sh-admin-body {
+  background-color: var(--sh-admin-bg);
+}
+
+.admin-sidebar {
+  width: var(--sh-sidebar-w);
+  flex-shrink: 0;
+  background-color: var(--sh-sidebar-bg);
+  color: #f9fafb;
+}
+
+.admin-content {
+  width: calc(100% - var(--sh-sidebar-w));
+  min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+  .admin-sidebar {
+    width: 100%;
+    position: static;
+  }
+  .admin-content {
+    width: 100%;
+  }
+}
+
+.admin-sidebar .nav-link {
+  color: #9ca3af;
+  font-size: 0.885rem;
+  font-weight: 500;
+  padding: 0.58rem 0.85rem;
+  border-radius: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-sidebar .nav-link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.admin-sidebar .nav-link.active {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.admin-sidebar .nav-section-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b7280;
+  padding: 0.75rem 0.85rem 0.25rem;
+}
+
+.admin-topbar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.admin-kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background-color: #f3f4f6;
+  color: #111111;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.admin-table thead th {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6b7280;
+  background-color: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.admin-table td {
+  vertical-align: middle;
+  font-size: 0.89rem;
+  border-color: #f1f5f9;
+}

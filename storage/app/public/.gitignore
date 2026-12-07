@@ -1,0 +1,8 @@
+*
+!.gitignore
+!banners/
+!banners/**
+!sneakers/
+!sneakers/**
+!sneakers/gallery/
+!sneakers/gallery/**
