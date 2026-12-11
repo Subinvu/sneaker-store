@@ -1,6 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\BannerController;
+use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ReviewController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Shop\HomeController;
 use Illuminate\Support\Facades\Route;
@@ -56,10 +62,16 @@ Route::middleware(['auth', 'role:admin'])
         // Route::delete('sneakers/{id}/force', [SneakerController::class, 'forceDelete'])->whereNumber('id')->name('sneakers.force-delete');
 
         // [TV 3] CRUD Thương hiệu, Danh mục, Banner, Mã giảm giá, User & Review
-        // Route::resource('brands', BrandController::class)->except(['show']);
-        // Route::resource('categories', CategoryController::class)->except(['show']);
-        // Route::resource('banners', BannerController::class)->except(['show']);
-        // Route::resource('coupons', CouponController::class)->except(['show']);
+        Route::resource('brands', BrandController::class)->except(['show']);
+        Route::resource('categories', CategoryController::class)->except(['show']);
+        Route::resource('banners', BannerController::class)->except(['show']);
+        Route::patch('banners/{banner}/toggle', [BannerController::class, 'toggle'])->name('banners.toggle');
+        Route::resource('coupons', CouponController::class)->except(['show']);
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::patch('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle');
+        Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');
+        Route::patch('reviews/{review}/toggle', [ReviewController::class, 'toggle'])->name('reviews.toggle');
+        Route::delete('reviews/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
 
         // [TV 5] Quản lý Đơn hàng Admin
         // Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'update']);
