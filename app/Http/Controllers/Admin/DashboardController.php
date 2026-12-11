@@ -12,6 +12,8 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    public const VIP_MIN_SPENT = 3000000;
+
     public function index(): View
     {
         $totalRevenue = (int) Order::where('order_status', '!=', 'cancelled')->sum('total_amount');
@@ -52,6 +54,95 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        // [TV 3] 1. Doanh thu 14 ngày gần nhất (SUM(oi.line_total) + GROUP BY DATE(o.created_at))
+        $startDate = now()->subDays(13)->startOfDay();
+        $dailyRows = DB::table('orders as o')
+            ->join('order_items as oi', 'o.id', '=', 'oi.order_id')
+            ->where('o.order_status', '!=', 'cancelled')
+            ->where('o.created_at', '>=', $startDate)
+            ->select(
+                DB::raw('DATE(o.created_at) as order_date'),
+                DB::raw('SUM(oi.line_total) as daily_revenue'),
+                DB::raw('COUNT(DISTINCT o.id) as orders_count')
+            )
+            ->groupBy(DB::raw('DATE(o.created_at)'))
+            ->orderBy('order_date')
+            ->get()
+            ->keyBy('order_date');
+
+        $revenueChartLabels = [];
+        $revenueChartData = [];
+        $revenueChartOrders = [];
+        $revenue14DaysTotal = 0;
+
+        for ($i = 13; $i >= 0; $i--) {
+            $day = now()->subDays($i);
+            $key = $day->format('Y-m-d');
+            $row = $dailyRows->get($key);
+            $rev = $row ? (int) $row->daily_revenue : 0;
+            $ord = $row ? (int) $row->orders_count : 0;
+
+            $revenueChartLabels[] = $day->format('d/m');
+            $revenueChartData[] = $rev;
+            $revenueChartOrders[] = $ord;
+            $revenue14DaysTotal += $rev;
+        }
+
+        // [TV 3] 2. Khách hàng chi tiêu cao (GROUP BY + HAVING)
+        $vipMinSpent = self::VIP_MIN_SPENT;
+        $vipCustomers = DB::table('users as u')
+            ->join('orders as o', 'u.id', '=', 'o.user_id')
+            ->where('o.order_status', '!=', 'cancelled')
+            ->select(
+                'u.id',
+                'u.name',
+                'u.email',
+                'u.phone',
+                DB::raw('COUNT(o.id) as orders_count'),
+                DB::raw('SUM(o.total_amount) as total_spent'),
+                DB::raw('MAX(o.created_at) as last_order_at')
+            )
+            ->groupBy('u.id', 'u.name', 'u.email', 'u.phone')
+            ->havingRaw('SUM(o.total_amount) >= ?', [$vipMinSpent])
+            ->orderByDesc('total_spent')
+            ->limit(8)
+            ->get();
+
+        // [TV 3] 3. Sản phẩm chưa từng bán (LEFT JOIN ... IS NULL)
+        $soldSneakersSub = DB::table('order_items as oi')
+            ->join('orders as o', 'o.id', '=', 'oi.order_id')
+            ->where('o.order_status', '!=', 'cancelled')
+            ->select('oi.sneaker_id')
+            ->distinct();
+
+        $stockBySneakerSub = DB::table('sneaker_variants')
+            ->select('sneaker_id', DB::raw('SUM(stock) as total_stock'))
+            ->groupBy('sneaker_id');
+
+        $unsoldBaseQuery = DB::table('sneakers as s')
+            ->leftJoin('brands as b', 'b.id', '=', 's.brand_id')
+            ->leftJoinSub($soldSneakersSub, 'sold', fn ($join) => $join->on('s.id', '=', 'sold.sneaker_id'))
+            ->leftJoinSub($stockBySneakerSub, 'inv', fn ($join) => $join->on('s.id', '=', 'inv.sneaker_id'))
+            ->whereNull('s.deleted_at')
+            ->whereNull('sold.sneaker_id');
+
+        $unsoldSneakersCount = (clone $unsoldBaseQuery)->count();
+
+        $unsoldSneakers = $unsoldBaseQuery
+            ->select(
+                's.id',
+                's.name',
+                's.style_code',
+                's.price',
+                's.sale_price',
+                's.status',
+                'b.name as brand_name',
+                DB::raw('COALESCE(inv.total_stock, 0) as total_stock')
+            )
+            ->orderBy('s.name')
+            ->limit(8)
+            ->get();
+
         return view('admin.dashboard.index', compact(
             'totalRevenue',
             'totalOrders',
@@ -61,7 +152,15 @@ class DashboardController extends Controller
             'totalCustomers',
             'topSneakers',
             'lowStockVariants',
-            'recentOrders'
+            'recentOrders',
+            'revenueChartLabels',
+            'revenueChartData',
+            'revenueChartOrders',
+            'revenue14DaysTotal',
+            'vipMinSpent',
+            'vipCustomers',
+            'unsoldSneakers',
+            'unsoldSneakersCount'
         ));
     }
 }
