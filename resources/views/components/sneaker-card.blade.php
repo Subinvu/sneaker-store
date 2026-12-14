@@ -1,6 +1,7 @@
 @props([
     'sneaker',
     'detailUrl' => null,
+    'wishlisted' => null,
 ])
 
 @php
@@ -9,6 +10,19 @@
         ? $sneaker->variants->pluck('color')->filter()->unique('id')->take(5)
         : collect();
     $discount = $sneaker->discount_percent;
+
+    if ($wishlisted !== null) {
+        $isWishlisted = (bool) $wishlisted;
+    } elseif (auth()->check()) {
+        $cachedWishlistIds = request()->attributes->get('sh_auth_wishlist_ids');
+        if ($cachedWishlistIds === null) {
+            $cachedWishlistIds = auth()->user()->wishlistSneakers()->pluck('sneakers.id')->all();
+            request()->attributes->set('sh_auth_wishlist_ids', $cachedWishlistIds);
+        }
+        $isWishlisted = in_array($sneaker->id, $cachedWishlistIds, true);
+    } else {
+        $isWishlisted = false;
+    }
 @endphp
 
 <article class="sh-product-card">
@@ -25,9 +39,10 @@
 
         <button type="button"
                 class="sh-wishlist-btn"
-                title="Lưu vào yêu thích"
+                title="{{ $isWishlisted ? 'Bỏ khỏi yêu thích' : 'Lưu vào yêu thích' }}"
+                aria-pressed="{{ $isWishlisted ? 'true' : 'false' }}"
                 data-sneaker-id="{{ $sneaker->id }}">
-            <i class="bi bi-heart"></i>
+            <i class="bi {{ $isWishlisted ? 'bi-heart-fill text-danger' : 'bi-heart' }}"></i>
         </button>
     </div>
 
