@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\SneakerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Shop\HomeController;
 use Illuminate\Support\Facades\Route;
@@ -51,9 +52,16 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // [TV 2] CRUD Sneaker + Biến thể + Gallery + Thùng rác SoftDeletes
-        // Route::resource('sneakers', SneakerController::class);
-        // Route::post('sneakers/{id}/restore', [SneakerController::class, 'restore'])->whereNumber('id')->name('sneakers.restore');
-        // Route::delete('sneakers/{id}/force', [SneakerController::class, 'forceDelete'])->whereNumber('id')->name('sneakers.force-delete');
+        Route::resource('sneakers', SneakerController::class)->whereNumber('sneaker');
+        Route::post('sneakers/{id}/restore', [SneakerController::class, 'restore'])
+            ->whereNumber('id')
+            ->name('sneakers.restore');
+        Route::delete('sneakers/{id}/force', [SneakerController::class, 'forceDelete'])
+            ->whereNumber('id')
+            ->name('sneakers.force-delete');
+        Route::delete('sneakers/{sneaker}/images/{image}', [SneakerController::class, 'destroyImage'])
+            ->whereNumber(['sneaker', 'image'])
+            ->name('sneakers.images.destroy');
 
         // [TV 3] CRUD Thương hiệu, Danh mục, Banner, Mã giảm giá, User & Review
         // Route::resource('brands', BrandController::class)->except(['show']);
