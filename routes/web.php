@@ -5,10 +5,15 @@ use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Shop\AccountOrderController;
+use App\Http\Controllers\Shop\CartController;
+use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\HomeController;
+use App\Http\Controllers\Shop\LocationApiController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,8 +29,30 @@ Route::get('/', [HomeController::class, 'index'])->name('shop.home');
 // Route::get('/api/sneakers/search', [ProductController::class, 'ajaxSearch'])->middleware('throttle:60,1')->name('api.sneakers.search');
 
 // [TV 5] Giỏ hàng AJAX, Checkout + API Hành chính VN & Đơn hàng của khách (OrderPolicy)
-// Route::prefix('cart')->name('shop.cart.')->group(function () { ... });
-// Route::prefix('api/locations')->middleware('throttle:60,1')->group(function () { ... });
+Route::prefix('cart')->name('shop.cart.')->group(function () {
+    Route::get('/', [CartController::class, 'index'])->name('index');
+    Route::post('/add', [CartController::class, 'add'])->name('add');
+    Route::patch('/update', [CartController::class, 'update'])->name('update');
+    Route::delete('/remove/{key}', [CartController::class, 'remove'])->name('remove');
+    Route::post('/coupon', [CartController::class, 'applyCoupon'])->name('coupon');
+    Route::delete('/coupon', [CartController::class, 'removeCoupon'])->name('coupon.remove');
+});
+
+Route::prefix('api/locations')->middleware('throttle:60,1')->name('api.locations.')->group(function () {
+    Route::get('/provinces', [LocationApiController::class, 'provinces'])->name('provinces');
+    Route::get('/districts/{code}', [LocationApiController::class, 'districts'])->whereNumber('code')->name('districts');
+    Route::get('/wards/{code}', [LocationApiController::class, 'wards'])->whereNumber('code')->name('wards');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/checkout', [CheckoutController::class, 'index'])->name('shop.checkout.index');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->name('shop.checkout.store');
+    Route::get('/checkout/success/{order}', [CheckoutController::class, 'success'])->whereNumber('order')->name('shop.checkout.success');
+
+    Route::get('/my-orders', [AccountOrderController::class, 'index'])->name('shop.orders.index');
+    Route::get('/my-orders/{order}', [AccountOrderController::class, 'show'])->whereNumber('order')->name('shop.orders.show');
+    Route::post('/my-orders/{order}/cancel', [AccountOrderController::class, 'cancel'])->whereNumber('order')->name('shop.orders.cancel');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -74,7 +101,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('reviews/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
 
         // [TV 5] Quản lý Đơn hàng Admin
-        // Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'update']);
+        Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'update']);
     });
 
 require __DIR__.'/auth.php';
