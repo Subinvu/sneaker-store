@@ -1,25 +1,43 @@
-<x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
-    </div>
+@extends('shop.layouts.app')
 
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+@section('title', 'Quên mật khẩu — SneakerHub')
 
-    <form method="POST" action="{{ route('password.email') }}">
-        @csrf
+@section('content')
+    <section class="container py-5">
+        <div class="mx-auto bg-white border rounded-4 p-4 p-md-5" style="max-width: 440px;">
+            <div class="text-center mb-4">
+                <span class="d-inline-flex align-items-center justify-content-center bg-light border rounded-3 mb-3"
+                      style="width: 44px; height: 44px;">
+                    <i class="bi bi-key fs-5 text-dark"></i>
+                </span>
+                <h1 class="h4 fw-bold mb-1">Quên mật khẩu?</h1>
+                <p class="text-muted small mb-0">Nhập địa chỉ email đã đăng ký, chúng tôi sẽ gửi liên kết đặt lại mật khẩu cho bạn.</p>
+            </div>
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+            @if(session('status'))
+                <x-alert type="success" class="mb-3">{{ session('status') }}</x-alert>
+            @endif
+
+            <form method="POST" action="{{ route('password.email') }}">
+                @csrf
+
+                <x-input name="email"
+                         type="email"
+                         label="Email đã đăng ký"
+                         placeholder="ban@example.com"
+                         autofocus
+                         required />
+
+                <button type="submit" class="btn btn-sh-primary w-100 py-2 mt-2">
+                    Gửi liên kết đặt lại mật khẩu
+                </button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top small">
+                <a href="{{ route('login') }}" class="text-muted text-decoration-underline">
+                    <i class="bi bi-arrow-left me-1"></i> Quay lại trang đăng nhập
+                </a>
+            </div>
         </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Email Password Reset Link') }}
-            </x-primary-button>
-        </div>
-    </form>
-</x-guest-layout>
+    </section>
+@endsection

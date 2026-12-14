@@ -1,31 +1,42 @@
-<x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
-    </div>
+@extends('shop.layouts.app')
 
-    @if (session('status') == 'verification-link-sent')
-        <div class="mb-4 font-medium text-sm text-green-600">
-            {{ __('A new verification link has been sent to the email address you provided during registration.') }}
-        </div>
-    @endif
+@section('title', 'Xác minh email — SneakerHub')
 
-    <div class="mt-4 flex items-center justify-between">
-        <form method="POST" action="{{ route('verification.send') }}">
-            @csrf
-
-            <div>
-                <x-primary-button>
-                    {{ __('Resend Verification Email') }}
-                </x-primary-button>
+@section('content')
+    <section class="container py-5">
+        <div class="mx-auto bg-white border rounded-4 p-4 p-md-5" style="max-width: 480px;">
+            <div class="text-center mb-4">
+                <span class="d-inline-flex align-items-center justify-content-center bg-light border rounded-3 mb-3"
+                      style="width: 44px; height: 44px;">
+                    <i class="bi bi-envelope-check fs-5 text-dark"></i>
+                </span>
+                <h1 class="h4 fw-bold mb-1">Xác minh địa chỉ email</h1>
+                <p class="text-muted small mb-0">
+                    Cảm ơn bạn đã đăng ký! Vui lòng mở hộp thư và nhấp vào liên kết xác minh chúng tôi vừa gửi.
+                </p>
             </div>
-        </form>
 
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
+            @if(session('status') == 'verification-link-sent')
+                <x-alert type="success" class="mb-3">
+                    Liên kết xác minh mới đã được gửi tới địa chỉ email bạn đã đăng ký.
+                </x-alert>
+            @endif
 
-            <button type="submit" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                {{ __('Log Out') }}
-            </button>
-        </form>
-    </div>
-</x-guest-layout>
+            <div class="d-flex flex-column gap-2">
+                <form method="POST" action="{{ route('verification.send') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-sh-primary w-100 py-2">
+                        Gửi lại email xác minh
+                    </button>
+                </form>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-sh-outline w-100 py-2">
+                        Đăng xuất
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+@endsection

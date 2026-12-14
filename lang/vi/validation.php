@@ -1,0 +1,45 @@
+<?php
+
+return [
+    'accepted' => 'Trường :attribute phải được chấp nhận.',
+    'alpha_dash' => 'Trường :attribute chỉ được chứa chữ cái không dấu, số, gạch ngang và gạch dưới.',
+    'array' => 'Trường :attribute phải là một danh sách hợp lệ.',
+    'boolean' => 'Trường :attribute chỉ chấp nhận giá trị đúng hoặc sai.',
+    'confirmed' => 'Xác nhận :attribute không khớp.',
+    'current_password' => 'Mật khẩu hiện tại không chính xác.',
+    'date' => 'Trường :attribute không phải là ngày hợp lệ.',
+    'email' => 'Trường :attribute phải là địa chỉ email hợp lệ.',
+    'exists' => 'Giá trị đã chọn cho :attribute không tồn tại.',
+    'image' => 'Trường :attribute phải là tệp hình ảnh.',
+    'in' => 'Giá trị đã chọn cho :attribute không hợp lệ.',
+    'integer' => 'Trường :attribute phải là số nguyên.',
+    'lowercase' => 'Trường :attribute phải viết bằng chữ thường.',
+    'max' => [
+        'numeric' => 'Trường :attribute không được lớn hơn :max.',
+        'file' => 'Dung lượng :attribute không được vượt quá :max KB.',
+        'string' => 'Trường :attribute không được vượt quá :max ký tự.',
+        'array' => 'Trường :attribute không được vượt quá :max phần tử.',
+    ],
+    'mimes' => 'Trường :attribute chỉ chấp nhận định dạng: :values.',
+    'min' => [
+        'numeric' => 'Trường :attribute phải tối thiểu là :min.',
+        'file' => 'Dung lượng :attribute tối thiểu phải là :min KB.',
+        'string' => 'Trường :attribute phải có ít nhất :min ký tự.',
+        'array' => 'Trường :attribute phải có ít nhất :min phần tử.',
+    ],
+    'numeric' => 'Trường :attribute phải là số.',
+    'regex' => 'Định dạng trường :attribute không hợp lệ.',
+    'required' => 'Trường :attribute không được để trống.',
+    'string' => 'Trường :attribute phải là chuỗi ký tự.',
+    'unique' => 'Giá trị :attribute này đã tồn tại trong hệ thống.',
+
+    'attributes' => [
+        'name' => 'họ và tên',
+        'email' => 'email',
+        'password' => 'mật khẩu',
+        'password_confirmation' => 'xác nhận mật khẩu',
+        'current_password' => 'mật khẩu hiện tại',
+        'phone' => 'số điện thoại',
+        'address' => 'địa chỉ',
+    ],
+];

@@ -1,27 +1,33 @@
-<x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}
-    </div>
+@extends('shop.layouts.app')
 
-    <form method="POST" action="{{ route('password.confirm') }}">
-        @csrf
+@section('title', 'Xác nhận mật khẩu — SneakerHub')
 
-        <!-- Password -->
-        <div>
-            <x-input-label for="password" :value="__('Password')" />
+@section('content')
+    <section class="container py-5">
+        <div class="mx-auto bg-white border rounded-4 p-4 p-md-5" style="max-width: 440px;">
+            <div class="text-center mb-4">
+                <span class="d-inline-flex align-items-center justify-content-center bg-light border rounded-3 mb-3"
+                      style="width: 44px; height: 44px;">
+                    <i class="bi bi-shield-lock fs-5 text-dark"></i>
+                </span>
+                <h1 class="h4 fw-bold mb-1">Xác nhận mật khẩu</h1>
+                <p class="text-muted small mb-0">Đây là khu vực bảo mật. Vui lòng nhập lại mật khẩu của bạn trước khi tiếp tục.</p>
+            </div>
 
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
+            <form method="POST" action="{{ route('password.confirm') }}">
+                @csrf
 
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+                <x-input name="password"
+                         type="password"
+                         label="Mật khẩu hiện tại"
+                         autocomplete="current-password"
+                         autofocus
+                         required />
+
+                <button type="submit" class="btn btn-sh-primary w-100 py-2 mt-2">
+                    Xác nhận
+                </button>
+            </form>
         </div>
-
-        <div class="flex justify-end mt-4">
-            <x-primary-button>
-                {{ __('Confirm') }}
-            </x-primary-button>
-        </div>
-    </form>
-</x-guest-layout>
+    </section>
+@endsection

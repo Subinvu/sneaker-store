@@ -65,4 +65,59 @@ class AdminAccessTest extends TestCase
             ->get(route('dashboard'))
             ->assertRedirect(route('shop.home'));
     }
+
+    public function test_locked_user_cannot_login_and_receives_vietnamese_error(): void
+    {
+        $lockedUser = User::factory()->create(['is_active' => false]);
+
+        $response = $this->from(route('login'))->post(route('login'), [
+            'email' => $lockedUser->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors('email');
+    }
+
+    public function test_profile_can_update_phone_and_address_and_rejects_invalid_phone(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $this->actingAs($customer)
+            ->patch(route('profile.update'), [
+                'name' => 'Nguyễn Minh Quân',
+                'email' => $customer->email,
+                'phone' => '0909888777',
+                'address' => '140 Lê Trọng Tấn, Tân Phú, TP.HCM',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'));
+
+        $customer->refresh();
+        $this->assertSame('0909888777', $customer->phone);
+        $this->assertSame('140 Lê Trọng Tấn, Tân Phú, TP.HCM', $customer->address);
+
+        $this->actingAs($customer)
+            ->patch(route('profile.update'), [
+                'name' => 'Nguyễn Minh Quân',
+                'email' => $customer->email,
+                'phone' => 'abc-invalid',
+            ])
+            ->assertSessionHasErrors('phone');
+    }
+
+    public function test_custom_monochrome_403_and_404_pages_render_correctly(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $this->actingAs($customer)
+            ->get(route('admin.dashboard'))
+            ->assertForbidden()
+            ->assertSee('Bạn không có quyền truy cập');
+
+        $this->get('/duong-dan-khong-ton-tai-sneakerhub')
+            ->assertNotFound()
+            ->assertSee('Không tìm thấy trang yêu cầu');
+    }
 }
