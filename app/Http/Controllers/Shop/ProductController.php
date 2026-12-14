@@ -193,7 +193,14 @@ class ProductController extends Controller
             'color_id' => $img->color_id,
         ])->values();
 
-        if ($imagesPayload->isEmpty()) {
+        if ($sneaker->thumbnail_path && ! $imagesPayload->contains('url', $sneaker->thumb_url)) {
+            $imagesPayload->prepend([
+                'url' => $sneaker->thumb_url,
+                'caption' => $sneaker->name,
+                'color_id' => null,
+            ]);
+            $imagesPayload = $imagesPayload->values();
+        } elseif ($imagesPayload->isEmpty()) {
             $imagesPayload = collect([[
                 'url' => $sneaker->thumb_url,
                 'caption' => $sneaker->name,

@@ -25,19 +25,27 @@ class ReviewController extends Controller
 
         $validated = $request->validated();
 
-        Review::updateOrCreate(
-            [
+        $existing = Review::where('user_id', $userId)
+            ->where('sneaker_id', $sneaker->id)
+            ->first();
+
+        $attributes = [
+            'order_id' => $verifiedOrderId,
+            'rating' => (int) $validated['rating'],
+            'fit_feedback' => $validated['fit_feedback'] ?? null,
+            'comment' => isset($validated['comment']) ? trim((string) $validated['comment']) : null,
+        ];
+
+        if ($existing) {
+            // Giữ nguyên trạng thái duyệt hiện tại (nếu Admin đã ẩn thì không cho khách tự kích hoạt lại)
+            $existing->update($attributes);
+        } else {
+            Review::create(array_merge($attributes, [
                 'user_id' => $userId,
                 'sneaker_id' => $sneaker->id,
-            ],
-            [
-                'order_id' => $verifiedOrderId,
-                'rating' => (int) $validated['rating'],
-                'fit_feedback' => $validated['fit_feedback'] ?? null,
-                'comment' => isset($validated['comment']) ? trim((string) $validated['comment']) : null,
                 'is_approved' => true,
-            ]
-        );
+            ]));
+        }
 
         return redirect()
             ->to(route('shop.products.show', $sneaker->slug) . '#reviews')

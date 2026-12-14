@@ -1,12 +1,7 @@
-@props([
-    'prefix' => 'desktop',
-    'brands',
-    'categories',
-    'colors',
-    'sizes',
-    'genders',
-    'currentSort' => 'newest',
-])
+@php
+    $prefix = $prefix ?? 'desktop';
+    $currentSort = $currentSort ?? 'newest';
+@endphp
 
 <form action="{{ route('shop.products.index') }}" method="GET" id="{{ $prefix }}-filter-form" class="d-flex flex-column gap-4">
     @if($currentSort !== 'newest')

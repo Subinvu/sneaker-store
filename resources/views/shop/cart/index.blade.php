@@ -12,7 +12,7 @@
                     <span class="text-muted fw-normal fs-6">(<span id="cartHeadingCount">{{ $summary['cart_count'] }}</span> sản phẩm)</span>
                 </h1>
             </div>
-            <a href="{{ route('shop.home') }}" class="small text-dark text-decoration-underline">
+            <a href="{{ Route::has('shop.products.index') ? route('shop.products.index') : route('shop.home') }}" class="small text-dark text-decoration-underline">
                 <i class="bi bi-arrow-left me-1"></i> Tiếp tục xem giày
             </a>
         </div>
@@ -48,7 +48,14 @@
                                                      class="rounded-3 bg-light border flex-shrink-0"
                                                      style="width: 72px; height: 56px; object-fit: cover;">
                                                 <div class="min-w-0">
-                                                    <div class="fw-semibold small text-dark">{{ $item['name'] }}</div>
+                                                    @if(!empty($item['slug']) && Route::has('shop.products.show'))
+                                                        <a href="{{ route('shop.products.show', $item['slug']) }}"
+                                                           class="fw-semibold small text-dark text-decoration-none">
+                                                            {{ $item['name'] }}
+                                                        </a>
+                                                    @else
+                                                        <div class="fw-semibold small text-dark">{{ $item['name'] }}</div>
+                                                    @endif
                                                     <div class="text-muted" style="font-size: 0.78rem;">
                                                         Màu: {{ $item['color'] }} · Size EU {{ $item['size'] }}
                                                     </div>
@@ -169,33 +176,42 @@
         <div id="emptyCartBox" class="bg-white border rounded-4 p-5 text-center {{ empty($summary['items']) ? '' : 'd-none' }}">
             <i class="bi bi-bag fs-1 text-muted d-block mb-2"></i>
             <h2 class="h5 fw-bold mb-1">Giỏ hàng đang trống</h2>
-            <p class="text-muted small mb-3">Hãy chọn một đôi sneaker bên dưới hoặc quay lại trang chủ để khám phá.</p>
-            <a href="{{ route('shop.home') }}" class="btn btn-sh-primary">Về trang chủ</a>
+            <p class="text-muted small mb-3">Hãy khám phá bộ sưu tập Sneaker mới nhất hoặc chọn nhanh bên dưới.</p>
+            <a href="{{ Route::has('shop.products.index') ? route('shop.products.index') : route('shop.home') }}" class="btn btn-sh-primary">Khám phá giày Sneaker</a>
         </div>
 
-        {{-- Khối Thêm nhanh vào giỏ (gọi đúng POST /cart/add AJAX để test trọn luồng ngay) --}}
+        {{-- Khối Gợi ý thêm nhanh vào giỏ (chỉ hiện nổi bật khi giỏ trống hoặc gợi ý mua kèm) --}}
         @if($quickVariants->isNotEmpty())
             <div class="mt-5 pt-4 border-top">
                 <div class="d-flex justify-content-between align-items-end mb-3">
                     <div>
-                        <div class="sh-eyebrow">Quick Add · AJAX Cart</div>
-                        <h2 class="h5 fw-bold mb-0">Thêm nhanh mẫu Sneaker đang có sẵn</h2>
+                        <div class="sh-eyebrow">Recommended</div>
+                        <h2 class="h5 fw-bold mb-0">Có thể bạn sẽ thích</h2>
                     </div>
-                    <span class="text-muted small">Cập nhật trực tiếp không tải lại trang</span>
+                    @if(Route::has('shop.products.index'))
+                        <a href="{{ route('shop.products.index') }}" class="small text-dark text-decoration-underline">
+                            Xem tất cả <i class="bi bi-arrow-right"></i>
+                        </a>
+                    @endif
                 </div>
 
                 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
-                    @foreach($quickVariants->take(8) as $v)
+                    @foreach($quickVariants->take(4) as $v)
                         <div class="col">
                             <div class="bg-white border rounded-4 p-3 h-100 d-flex flex-column">
                                 <div class="d-flex gap-3 align-items-center mb-2">
-                                    <img src="{{ $v->sneaker->thumb_url }}"
-                                         alt="{{ $v->sneaker->name }}"
-                                         class="rounded-3 bg-light flex-shrink-0"
-                                         style="width: 64px; height: 48px; object-fit: cover;">
+                                    <a href="{{ Route::has('shop.products.show') ? route('shop.products.show', $v->sneaker->slug) : '#' }}" class="flex-shrink-0">
+                                        <img src="{{ $v->sneaker->thumb_url }}"
+                                             alt="{{ $v->sneaker->name }}"
+                                             class="rounded-3 bg-light"
+                                             style="width: 64px; height: 48px; object-fit: cover;">
+                                    </a>
                                     <div class="min-w-0">
                                         <div class="sh-eyebrow">{{ $v->sneaker->brand->name ?? 'Sneaker' }}</div>
-                                        <div class="fw-semibold small text-truncate">{{ $v->sneaker->name }}</div>
+                                        <a href="{{ Route::has('shop.products.show') ? route('shop.products.show', $v->sneaker->slug) : '#' }}"
+                                           class="fw-semibold small text-dark text-decoration-none d-block text-truncate">
+                                            {{ $v->sneaker->name }}
+                                        </a>
                                         <div class="text-muted" style="font-size: 0.75rem;">
                                             {{ $v->color->name }} · EU {{ $v->size->eu_size }} · Tồn {{ $v->stock }}
                                         </div>

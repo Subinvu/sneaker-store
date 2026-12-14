@@ -90,9 +90,14 @@
                 {{-- Tóm tắt đánh giá --}}
                 <div class="d-flex align-items-center gap-3 mb-3 small">
                     <a href="#reviews" class="d-inline-flex align-items-center gap-1 text-dark">
-                        <i class="bi bi-star-fill text-warning"></i>
-                        <span class="fw-semibold">{{ $reviewStats['total'] > 0 ? number_format($reviewStats['avg_rating'], 1) : '5.0' }}</span>
-                        <span class="text-muted">({{ $reviewStats['total'] }} đánh giá)</span>
+                        @if($reviewStats['total'] > 0)
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <span class="fw-semibold">{{ number_format($reviewStats['avg_rating'], 1) }}</span>
+                            <span class="text-muted">({{ $reviewStats['total'] }} đánh giá)</span>
+                        @else
+                            <i class="bi bi-star text-muted"></i>
+                            <span class="text-muted">Chưa có đánh giá</span>
+                        @endif
                     </a>
                     <span class="text-muted">·</span>
                     <span class="text-muted">Giới tính: <strong class="text-dark">{{ $genders[$sneaker->gender] ?? 'Unisex' }}</strong></span>
