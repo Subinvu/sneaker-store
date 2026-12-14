@@ -6,7 +6,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
-use App\Http\Controllers\Admin\ReviewController;
+use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\SneakerController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ProfileController;
@@ -15,6 +15,9 @@ use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\HomeController;
 use App\Http\Controllers\Shop\LocationApiController;
+use App\Http\Controllers\Shop\ProductController;
+use App\Http\Controllers\Shop\ReviewController as ShopReviewController;
+use App\Http\Controllers\Shop\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -25,9 +28,23 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('shop.home');
 
 // [TV 4] Danh sách lọc sản phẩm, chi tiết giày, tìm kiếm live AJAX, Wishlist & Review
-// Route::get('/sneakers', [ProductController::class, 'index'])->name('shop.products.index');
-// Route::get('/sneakers/{sneaker:slug}', [ProductController::class, 'show'])->name('shop.products.show');
-// Route::get('/api/sneakers/search', [ProductController::class, 'ajaxSearch'])->middleware('throttle:60,1')->name('api.sneakers.search');
+Route::get('/sneakers', [ProductController::class, 'index'])->name('shop.products.index');
+Route::get('/sneakers/{sneaker:slug}', [ProductController::class, 'show'])
+    ->where('sneaker', '[a-z0-9-]+')
+    ->name('shop.products.show');
+Route::get('/api/sneakers/search', [ProductController::class, 'ajaxSearch'])
+    ->middleware('throttle:60,1')
+    ->name('api.sneakers.search');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/wishlist', [WishlistController::class, 'index'])->name('shop.wishlist.index');
+    Route::post('/wishlist/toggle/{sneaker}', [WishlistController::class, 'toggle'])
+        ->whereNumber('sneaker')
+        ->name('shop.wishlist.toggle');
+    Route::post('/sneakers/{sneaker}/reviews', [ShopReviewController::class, 'store'])
+        ->whereNumber('sneaker')
+        ->name('shop.reviews.store');
+});
 
 // [TV 5] Giỏ hàng AJAX, Checkout + API Hành chính VN & Đơn hàng của khách (OrderPolicy)
 Route::prefix('cart')->name('shop.cart.')->group(function () {
@@ -104,9 +121,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('coupons', CouponController::class)->except(['show']);
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::patch('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle');
-        Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');
-        Route::patch('reviews/{review}/toggle', [ReviewController::class, 'toggle'])->name('reviews.toggle');
-        Route::delete('reviews/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
+        Route::get('reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
+        Route::patch('reviews/{review}/toggle', [AdminReviewController::class, 'toggle'])->name('reviews.toggle');
+        Route::delete('reviews/{review}', [AdminReviewController::class, 'destroy'])->name('reviews.destroy');
 
         // [TV 5] Quản lý Đơn hàng Admin
         Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'update']);
