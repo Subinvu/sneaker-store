@@ -183,7 +183,10 @@
                             Tiến hành đặt hàng <i class="bi bi-arrow-right ms-1"></i>
                         </a>
                     @else
-                        <a href="{{ route('login') }}" class="btn btn-sh-primary w-100 py-2">
+                        <a href="{{ route('shop.checkout.index') }}"
+                           id="proceedCheckoutBtn"
+                           class="btn btn-sh-primary w-100 py-2 {{ !empty($summary['has_stock_issue']) ? 'disabled' : '' }}"
+                           @if(!empty($summary['has_stock_issue'])) aria-disabled="true" tabindex="-1" @endif>
                             Đăng nhập để đặt hàng <i class="bi bi-arrow-right ms-1"></i>
                         </a>
                         <div class="text-center text-muted small mt-2">Giỏ hàng của bạn được giữ nguyên sau khi đăng nhập.</div>
@@ -233,7 +236,7 @@
                                             {{ $v->sneaker->name }}
                                         </a>
                                         <div class="text-muted" style="font-size: 0.75rem;">
-                                            {{ $v->color->name }} · EU {{ $v->size->eu_size }} · Tồn {{ $v->stock }}
+                                            {{ $v->color->name }} · EU {{ $v->size->eu_size }} · Còn {{ $v->stock }} đôi
                                         </div>
                                     </div>
                                 </div>

@@ -18,14 +18,17 @@ class CartController extends Controller
     {
         $summary = $this->cartService->getSummary();
 
-        // Danh sách biến thể còn hàng cho phép thêm nhanh vào giỏ khi kiểm thử trực tiếp
+        // Gợi ý tối đa 4 mẫu giày khác nhau đang còn hàng
         $quickVariants = SneakerVariant::with(['sneaker.brand', 'color', 'size'])
             ->where('is_active', true)
             ->where('stock', '>', 0)
             ->whereHas('sneaker', fn ($q) => $q->where('status', 'active'))
             ->orderByDesc('stock')
-            ->limit(12)
-            ->get();
+            ->limit(40)
+            ->get()
+            ->unique('sneaker_id')
+            ->take(4)
+            ->values();
 
         return view('shop.cart.index', compact('summary', 'quickVariants'));
     }

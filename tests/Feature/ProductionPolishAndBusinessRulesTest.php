@@ -485,4 +485,81 @@ class ProductionPolishAndBusinessRulesTest extends TestCase
             ->assertViewHas('revenue14DaysTotal', 2200000)
             ->assertDontSee('TRASHED-LOW-42');
     }
+
+    public function test_guest_checkout_redirect_restock_auto_reopen_cart_dedup_and_brand_count_sync(): void
+    {
+        $fixture = $this->createCatalogFixture(0);
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        // 1. Admin nhập thêm hàng cho sản phẩm đang out_of_stock (tồn = 0 -> 8) -> tự mở bán lại (active)
+        $fixture['sneaker']->update(['status' => 'out_of_stock']);
+
+        // Trước khi mở bán lại, số đếm hãng trên Trang chủ và /sneakers phải khớp nhau (đều = 1)
+        $this->get(route('shop.home'))
+            ->assertOk()
+            ->assertViewHas('brands', fn ($brands) => (int) $brands->firstWhere('slug', 'nike')?->sneakers_count === 1);
+
+        $this->get(route('shop.products.index'))
+            ->assertOk()
+            ->assertViewHas('brands', fn ($brands) => (int) $brands->firstWhere('slug', 'nike')?->sneakers_count === 1);
+
+        $this->actingAs($admin)->put(route('admin.sneakers.update', $fixture['sneaker']), [
+            'brand_id' => $fixture['brand']->id,
+            'category_id' => $fixture['category']->id,
+            'name' => $fixture['sneaker']->name,
+            'gender' => 'unisex',
+            'fit_note' => 'true_to_size',
+            'price' => 2500000,
+            'status' => 'out_of_stock',
+            'variants' => [
+                [
+                    'id' => $fixture['variant']->id,
+                    'color_id' => $fixture['color']->id,
+                    'size_id' => $fixture['size']->id,
+                    'stock' => 8,
+                    'is_active' => 1,
+                ],
+            ],
+        ])->assertRedirect(route('admin.sneakers.index'));
+
+        $this->assertSame('active', $fixture['sneaker']->fresh()->status);
+
+        // 2. Thêm thêm 1 size khác cho cùng mẫu giày -> khối gợi ý trên Giỏ hàng không lặp trùng sneaker_id
+        $size43 = Size::create([
+            'eu_size' => '43',
+            'us_size' => '9.5',
+            'uk_size' => '8.5',
+            'foot_length_cm' => 27.5,
+            'sort_order' => 8,
+        ]);
+        SneakerVariant::create([
+            'sneaker_id' => $fixture['sneaker']->id,
+            'color_id' => $fixture['color']->id,
+            'size_id' => $size43->id,
+            'sku' => 'CW2288-111-TRA-43',
+            'stock' => 20,
+            'is_active' => true,
+        ]);
+
+        // 3. Khách chưa đăng nhập thêm vào giỏ -> nút trên giỏ hàng trỏ tới /checkout -> đăng nhập xong đi thẳng về /checkout
+        auth()->logout();
+        $this->postJson(route('shop.cart.add'), [
+            'variant_id' => $fixture['variant']->id,
+            'quantity' => 1,
+        ])->assertOk();
+
+        $this->get(route('shop.cart.index'))
+            ->assertOk()
+            ->assertSee('href="' . route('shop.checkout.index') . '"', false)
+            ->assertDontSee('· Tồn ')
+            ->assertViewHas('quickVariants', fn ($qv) => $qv->pluck('sneaker_id')->unique()->count() === $qv->count());
+
+        $this->get(route('shop.checkout.index'))->assertRedirect(route('login'));
+
+        $this->post(route('login'), [
+            'email' => $customer->email,
+            'password' => 'password',
+        ])->assertRedirect(route('shop.checkout.index'));
+    }
 }

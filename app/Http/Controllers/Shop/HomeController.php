@@ -20,13 +20,14 @@ class HomeController extends Controller
             ->where('position', 'mid_section')
             ->get();
 
-        $brands = Brand::withCount(['sneakers' => fn ($q) => $q->where('status', 'active')])
+        $brands = Brand::withCount(['sneakers' => fn ($q) => $q->whereIn('status', ['active', 'out_of_stock'])])
             ->orderBy('name')
             ->get();
 
         $featuredSneakers = Sneaker::active()
             ->featured()
             ->with(['brand', 'category', 'variants.color'])
+            ->withSum(['variants as total_stock' => fn ($v) => $v->where('is_active', true)], 'stock')
             ->latest('id')
             ->take(8)
             ->get();
@@ -34,6 +35,7 @@ class HomeController extends Controller
         $saleSneakers = Sneaker::active()
             ->whereNotNull('sale_price')
             ->with(['brand', 'category', 'variants.color'])
+            ->withSum(['variants as total_stock' => fn ($v) => $v->where('is_active', true)], 'stock')
             ->latest('id')
             ->take(4)
             ->get();

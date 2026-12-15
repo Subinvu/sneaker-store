@@ -164,12 +164,15 @@ class SneakerController extends Controller
         $data = $this->extractSneakerData($request);
         $data['slug'] = $this->makeUniqueSlug($data['name'], $sneaker->id);
 
+        $wasOutOfStock = $sneaker->status === 'out_of_stock';
+        $prevActiveStock = (int) $sneaker->variants()->where('is_active', true)->sum('stock');
+
         $oldThumbnail = $sneaker->thumbnail_path;
         $uploadedPaths = [];
         $thumbnailReplaced = false;
 
         try {
-            DB::transaction(function () use ($request, $sneaker, $data, &$uploadedPaths, &$thumbnailReplaced): void {
+            DB::transaction(function () use ($request, $sneaker, $data, $wasOutOfStock, $prevActiveStock, &$uploadedPaths, &$thumbnailReplaced): void {
                 if ($request->hasFile('thumbnail')) {
                     $newThumbPath = $request->file('thumbnail')->store('sneakers', 'public');
                     $uploadedPaths[] = $newThumbPath;
@@ -184,6 +187,14 @@ class SneakerController extends Controller
 
                 if (! $sneaker->thumbnail_path && $galleryPaths !== []) {
                     $sneaker->update(['thumbnail_path' => $galleryPaths[0]]);
+                }
+
+                // Tự mở bán lại nếu sản phẩm trước đó hết hàng (tồn = 0) và vừa được nhập thêm hàng
+                if ($wasOutOfStock && $prevActiveStock <= 0 && $sneaker->status === 'out_of_stock') {
+                    $newActiveStock = (int) $sneaker->variants()->where('is_active', true)->sum('stock');
+                    if ($newActiveStock > 0) {
+                        $sneaker->update(['status' => 'active']);
+                    }
                 }
             });
         } catch (Throwable $e) {

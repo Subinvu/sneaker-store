@@ -110,7 +110,7 @@ class CatalogSeeder extends Seeder
                 'min_order_amount' => 2500000,
                 'max_discount_amount' => null,
                 'usage_limit' => 50,
-                'used_count' => 1,
+                'used_count' => 0,
                 'starts_at' => now()->subDays(5),
                 'expires_at' => now()->addMonths(2),
                 'is_active' => true,
