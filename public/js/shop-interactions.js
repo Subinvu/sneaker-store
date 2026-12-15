@@ -334,8 +334,32 @@
         });
     };
 
+    const initPasswordToggle = () => {
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-toggle-password]');
+            if (!btn) {
+                return;
+            }
+            const targetId = btn.getAttribute('data-toggle-password');
+            const input = targetId ? document.getElementById(targetId) : null;
+            if (!input) {
+                return;
+            }
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+
+            const icon = btn.querySelector('i.bi');
+            if (icon) {
+                icon.classList.toggle('bi-eye', !isHidden);
+                icon.classList.toggle('bi-eye-slash', isHidden);
+            }
+            btn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+        });
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         initLiveSearch();
         initWishlistToggle();
+        initPasswordToggle();
     });
 })();

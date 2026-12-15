@@ -224,53 +224,41 @@ class ShopAndAdminOrderFlowTest extends TestCase
         Cache::flush();
 
         Http::fake([
-            'https://provinces.open-api.vn/api/p/' => Http::response([
+            'https://provinces.open-api.vn/api/v2/p/' => Http::response([
                 ['code' => 79, 'name' => 'Thành phố Hồ Chí Minh'],
                 ['code' => 1, 'name' => 'Thành phố Hà Nội'],
             ], 200),
-            'https://provinces.open-api.vn/api/p/79*' => Http::response([
+            'https://provinces.open-api.vn/api/v2/p/79*' => Http::response([
                 'code' => 79,
                 'name' => 'Thành phố Hồ Chí Minh',
-                'districts' => [
-                    ['code' => 767, 'name' => 'Quận Tân Phú'],
-                ],
-            ], 200),
-            'https://provinces.open-api.vn/api/d/767*' => Http::response([
-                'code' => 767,
-                'name' => 'Quận Tân Phú',
                 'wards' => [
                     ['code' => 27010, 'name' => 'Phường Tây Thạnh'],
                 ],
             ], 200),
-            'https://provinces.open-api.vn/api/p/999*' => Http::response([], 500),
+            'https://provinces.open-api.vn/api/v2/p/1*' => Http::response([], 500),
         ]);
 
-        // Lần 1 gọi provinces -> gọi HTTP thật và lưu Cache
+        // Lần 1 gọi provinces v2 -> gọi HTTP thật và lưu Cache
         $this->getJson(route('api.locations.provinces'))
             ->assertOk()
             ->assertJsonCount(2)
             ->assertJsonFragment(['code' => 79, 'name' => 'Thành phố Hồ Chí Minh']);
 
-        // Lần 2 gọi provinces -> lấy từ Cache, không phát sinh HTTP call mới
+        // Lần 2 gọi provinces v2 -> lấy từ Cache, không phát sinh HTTP call mới
         $this->getJson(route('api.locations.provinces'))
             ->assertOk()
             ->assertJsonCount(2);
 
         Http::assertSentCount(1);
 
-        // Districts & Wards
-        $this->getJson(route('api.locations.districts', 79))
-            ->assertOk()
-            ->assertJsonFragment(['code' => 767, 'name' => 'Quận Tân Phú']);
-
-        $this->getJson(route('api.locations.wards', 767))
+        // Wards trực thuộc Tỉnh/TP (mô hình 2 cấp mới)
+        $this->getJson(route('api.locations.wards', 79))
             ->assertOk()
             ->assertJsonFragment(['code' => 27010, 'name' => 'Phường Tây Thạnh']);
 
-        // API ngoài trả 500 -> fallback trả về mảng rỗng 200 (không 500 app)
-        $this->getJson(route('api.locations.districts', 999))
-            ->assertOk()
-            ->assertExactJson([]);
+        // Khi API ngoài trả 500 -> tự động dùng snapshot JSON v2 nội bộ (không lỗi 500 và vẫn có danh sách Phường/Xã)
+        $fallbackRes = $this->getJson(route('api.locations.wards', 1))->assertOk();
+        $this->assertNotEmpty($fallbackRes->json());
     }
 
     public function test_checkout_bank_transfer_creates_order_snapshots_decrements_stock_and_shows_vietqr(): void
@@ -307,15 +295,15 @@ class ShopAndAdminOrderFlowTest extends TestCase
         $this->actingAs($this->customer)
             ->get(route('shop.checkout.index'))
             ->assertOk()
-            ->assertSee('Nike Air Force 1 07');
+            ->assertSee('Nike Air Force 1 07')
+            ->assertDontSee('Nhập tay địa chỉ');
 
-        // Đặt hàng chuyển khoản VietQR
+        // Đặt hàng chuyển khoản VietQR (địa chỉ 2 cấp mới, không cần district)
         $response = $this->actingAs($this->customer)->post(route('shop.checkout.store'), [
             'customer_name' => 'Nguyễn Minh Khang',
             'customer_phone' => '0909123456',
             'customer_email' => 'khang@example.com',
             'province' => 'Thành phố Hồ Chí Minh',
-            'district' => 'Quận Tân Phú',
             'ward' => 'Phường Tây Thạnh',
             'address_detail' => '140 Lê Trọng Tấn',
             'payment_method' => 'bank_transfer',
@@ -390,7 +378,6 @@ class ShopAndAdminOrderFlowTest extends TestCase
                 'customer_name' => 'Nguyễn Minh Khang',
                 'customer_phone' => '0909123456',
                 'province' => 'Thành phố Hồ Chí Minh',
-                'district' => 'Quận Tân Phú',
                 'ward' => 'Phường Tây Thạnh',
                 'address_detail' => '140 Lê Trọng Tấn',
                 'payment_method' => 'cod',
@@ -439,6 +426,14 @@ class ShopAndAdminOrderFlowTest extends TestCase
         $this->actingAs($this->customer)
             ->post(route('shop.orders.cancel', $shippingOrder))
             ->assertForbidden();
+
+        // Đơn completed hiển thị nút điều hướng sang trang chi tiết để đánh giá sản phẩm
+        $completedOrder = $this->createOrderWithItem($this->customer, 'completed', 'cod', 'paid', 1);
+        $this->actingAs($this->customer)
+            ->get(route('shop.orders.show', $completedOrder))
+            ->assertOk()
+            ->assertSee('Đánh giá sản phẩm')
+            ->assertSee(route('shop.products.show', $this->variant->sneaker->slug) . '#reviews', false);
 
         // Customer A hủy đơn pending của chính mình -> hoàn tồn kho +2
         $stockBeforeCancel = $this->variant->fresh()->stock;

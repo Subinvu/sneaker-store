@@ -178,7 +178,7 @@
                     stockHintEl.textContent = `Size EU ${variant.eu_size} đã hết hàng.`;
                 } else if (variant.stock <= 3) {
                     stockHintEl.classList.add('text-warning', 'fw-semibold');
-                    stockHintEl.textContent = `Chỉ còn ${variant.stock} đôi size EU ${variant.eu_size} trong kho.`;
+                    stockHintEl.textContent = `Chỉ còn ${variant.stock} đôi size EU ${variant.eu_size}.`;
                 } else {
                     stockHintEl.classList.add('text-success');
                     stockHintEl.textContent = `Còn ${variant.stock} đôi size EU ${variant.eu_size} — Sẵn sàng giao hàng.`;

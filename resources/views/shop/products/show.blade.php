@@ -181,24 +181,24 @@
                 {{-- Số lượng + Nút Thêm vào giỏ hàng + Wishlist --}}
                 <div class="d-flex flex-column gap-2 mb-4">
                     <div class="d-flex align-items-stretch gap-2">
-                        <div class="input-group" style="width: 126px;">
+                        <div class="input-group flex-shrink-0" style="width: 144px;">
                             <button type="button"
                                     id="pdp-qty-minus"
-                                    class="btn btn-outline-secondary rounded-start-3"
+                                    class="btn btn-outline-secondary rounded-start-3 px-2"
                                     @disabled($isOutOfStock)
                                     aria-label="Giảm số lượng">
                                 <i class="bi bi-dash"></i>
                             </button>
                             <input type="number"
                                    id="pdp-qty-input"
-                                   class="form-control text-center fw-semibold"
+                                   class="form-control text-center fw-semibold px-1 sh-qty-input"
                                    value="1"
                                    min="1"
                                    @disabled($isOutOfStock)
                                    aria-label="Số lượng">
                             <button type="button"
                                     id="pdp-qty-plus"
-                                    class="btn btn-outline-secondary rounded-end-3"
+                                    class="btn btn-outline-secondary rounded-end-3 px-2"
                                     @disabled($isOutOfStock)
                                     aria-label="Tăng số lượng">
                                 <i class="bi bi-plus"></i>

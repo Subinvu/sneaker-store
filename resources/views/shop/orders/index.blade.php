@@ -57,9 +57,9 @@
                                 <td class="text-end sh-price small">{{ number_format((int) $order->total_amount, 0, ',', '.') }} ₫</td>
                                 <td><x-status-badge :status="$order->payment_status" /></td>
                                 <td><x-status-badge :status="$order->order_status" /></td>
-                                <td class="pe-3 text-end">
+                                <td class="pe-3 text-end text-nowrap">
                                     <a href="{{ route('shop.orders.show', $order) }}" class="btn btn-sm btn-sh-outline py-1 px-2">
-                                        Xem <i class="bi bi-chevron-right"></i>
+                                        {{ $order->order_status === 'completed' ? 'Xem & Đánh giá' : 'Xem' }} <i class="bi bi-chevron-right"></i>
                                     </a>
                                 </td>
                             </tr>

@@ -114,7 +114,9 @@ class AdminAccessTest extends TestCase
         $this->actingAs($customer)
             ->get(route('admin.dashboard'))
             ->assertForbidden()
-            ->assertSee('Bạn không có quyền truy cập');
+            ->assertSee('403')
+            ->assertSee('Không có quyền truy cập')
+            ->assertDontSee($customer->email);
 
         $this->get('/duong-dan-khong-ton-tai-sneakerhub')
             ->assertNotFound()

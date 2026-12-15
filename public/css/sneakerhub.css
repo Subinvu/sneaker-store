@@ -212,6 +212,19 @@ a {
   align-items: center;
 }
 
+/* Hide native browser spinners on quantity inputs so numbers never clip */
+.sh-qty-input::-webkit-outer-spin-button,
+.sh-qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.sh-qty-input {
+  -moz-appearance: textfield;
+  appearance: textfield;
+  min-width: 44px;
+}
+
 /* Mid-section Promotional Banner */
 .sh-mid-banner {
   position: relative;

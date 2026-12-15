@@ -92,18 +92,58 @@
                     </thead>
                     <tbody>
                         @foreach($order->items as $item)
+                            @php
+                                $linkedSneaker = ($item->sneaker && ! $item->sneaker->trashed() && $item->sneaker->status !== 'draft')
+                                    ? $item->sneaker
+                                    : null;
+                                $productUrl = $linkedSneaker ? route('shop.products.show', $linkedSneaker->slug) : null;
+                                $alreadyReviewed = $linkedSneaker && in_array($linkedSneaker->id, $reviewedSneakerIds ?? [], true);
+                            @endphp
                             <tr>
                                 <td class="ps-4 py-3">
                                     <div class="d-flex align-items-center gap-3">
-                                        <img src="{{ $item->thumb_url }}"
-                                             alt="{{ $item->sneaker_name_snapshot }}"
-                                             class="rounded-3 bg-light border flex-shrink-0"
-                                             style="width: 64px; height: 50px; object-fit: cover;">
+                                        @if($productUrl)
+                                            <a href="{{ $productUrl }}" class="flex-shrink-0">
+                                                <img src="{{ $item->thumb_url }}"
+                                                     alt="{{ $item->sneaker_name_snapshot }}"
+                                                     class="rounded-3 bg-light border"
+                                                     style="width: 64px; height: 50px; object-fit: cover;">
+                                            </a>
+                                        @else
+                                            <img src="{{ $item->thumb_url }}"
+                                                 alt="{{ $item->sneaker_name_snapshot }}"
+                                                 class="rounded-3 bg-light border flex-shrink-0"
+                                                 style="width: 64px; height: 50px; object-fit: cover;">
+                                        @endif
                                         <div>
-                                            <div class="fw-semibold small">{{ $item->sneaker_name_snapshot }}</div>
+                                            @if($productUrl)
+                                                <a href="{{ $productUrl }}" class="fw-semibold small text-dark text-decoration-none">
+                                                    {{ $item->sneaker_name_snapshot }}
+                                                </a>
+                                            @else
+                                                <div class="fw-semibold small">{{ $item->sneaker_name_snapshot }}</div>
+                                            @endif
                                             <div class="text-muted" style="font-size: 0.76rem;">
                                                 Màu: {{ $item->color_snapshot }} · Size EU {{ $item->size_snapshot }} · SKU: {{ $item->sku_snapshot }}
                                             </div>
+                                            @if($productUrl)
+                                                <div class="mt-2 d-flex flex-wrap gap-2">
+                                                    @if($order->order_status === 'completed')
+                                                        <a href="{{ $productUrl }}#reviews"
+                                                           class="btn btn-sm {{ $alreadyReviewed ? 'btn-sh-outline' : 'btn-sh-primary' }} py-1 px-2"
+                                                           style="font-size: 0.75rem;">
+                                                            <i class="bi bi-star me-1"></i>
+                                                            {{ $alreadyReviewed ? 'Xem / Sửa đánh giá' : 'Đánh giá sản phẩm' }}
+                                                        </a>
+                                                    @else
+                                                        <a href="{{ $productUrl }}"
+                                                           class="btn btn-sm btn-sh-outline py-1 px-2"
+                                                           style="font-size: 0.75rem;">
+                                                            <i class="bi bi-box-arrow-up-right me-1"></i> Xem sản phẩm
+                                                        </a>
+                                                    @endif
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>

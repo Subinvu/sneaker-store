@@ -34,6 +34,17 @@
     $nextVariantIndex = $numericKeys !== [] ? ((int) max($numericKeys)) + 1 : 0;
 @endphp
 
+@if($errors->any())
+    <div class="alert alert-danger border-0 rounded-3 shadow-sm small mb-4">
+        <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle me-1"></i> Vui lòng kiểm tra lại các thông tin sau:</div>
+        <ul class="mb-0 ps-3">
+            @foreach($errors->all() as $err)
+                <li>{{ $err }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 <div class="row g-4">
     {{-- CỘT TRÁI: Thông tin cơ bản, Biến thể & Gallery --}}
     <div class="col-lg-8">
@@ -47,20 +58,29 @@
                      :required="true"
                      placeholder="VD: Nike Air Force 1 '07 Triple White" />
 
-            <div class="row g-3">
-                <div class="col-md-7">
-                    <x-input name="slug"
-                             label="Đường dẫn (Slug)"
-                             :value="$sneaker->slug"
-                             placeholder="Để trống để tự động tạo từ tên sản phẩm"
-                             help="Tự động chuẩn hóa không dấu, duy nhất trên toàn hệ thống." />
-                </div>
+            <div class="row g-3 mb-3">
                 <div class="col-md-5">
-                    <x-input name="style_code"
-                             label="Mã sản phẩm (Style Code)"
-                             :value="$sneaker->style_code"
-                             :required="true"
-                             placeholder="VD: CW2288-111" />
+                    <label class="form-label fw-medium small text-dark mb-1">
+                        Mã sản phẩm (Style Code)
+                    </label>
+                    <input type="text"
+                           id="style_code_preview"
+                           value="{{ $isEdit ? $sneaker->style_code : 'Hệ thống tự động sinh khi lưu' }}"
+                           class="form-control bg-light font-monospace text-muted"
+                           readonly
+                           disabled>
+                    <div class="form-text">Tự sinh duy nhất theo hãng và năm (không nhập tay).</div>
+                </div>
+                <div class="col-md-7">
+                    <label class="form-label fw-medium small text-dark mb-1">
+                        Đường dẫn (Slug)
+                    </label>
+                    <input type="text"
+                           value="{{ $isEdit ? $sneaker->slug : 'Tự động tạo từ tên sản phẩm' }}"
+                           class="form-control bg-light font-monospace text-muted"
+                           readonly
+                           disabled>
+                    <div class="form-text">Tự động chuẩn hóa không dấu, duy nhất trên toàn hệ thống.</div>
                 </div>
             </div>
 
@@ -119,7 +139,7 @@
                         <tr>
                             <th style="min-width: 155px;">Màu sắc <span class="text-danger">*</span></th>
                             <th style="min-width: 110px;">Size <span class="text-danger">*</span></th>
-                            <th style="min-width: 185px;">Mã SKU <span class="text-danger">*</span></th>
+                            <th style="min-width: 175px;">Mã SKU (Tự sinh)</th>
                             <th style="min-width: 125px;">Giá riêng (₫)</th>
                             <th style="min-width: 95px;">Tồn kho <span class="text-danger">*</span></th>
                             <th class="text-center" style="width: 72px;">Mở bán</th>
@@ -173,21 +193,12 @@
                                 </td>
 
                                 <td>
-                                    <div class="input-group input-group-sm">
-                                        <input type="text"
-                                               name="variants[{{ $idx }}][sku]"
-                                               value="{{ $row['sku'] ?? '' }}"
-                                               class="form-control font-monospace variant-sku @error("variants.{$idx}.sku") is-invalid @enderror"
-                                               placeholder="VD: CW2288-111-TRA-42">
-                                        <button type="button"
-                                                class="btn btn-outline-secondary btn-auto-sku"
-                                                title="Tự tạo mã SKU từ Style Code + Màu + Size">
-                                            <i class="bi bi-magic"></i>
-                                        </button>
-                                        @error("variants.{$idx}.sku")
-                                            <div class="invalid-feedback">{{ $message }}</div>
-                                        @enderror
-                                    </div>
+                                    <input type="text"
+                                           value="{{ $row['sku'] ?? '' }}"
+                                           class="form-control form-control-sm bg-light font-monospace text-muted variant-sku-preview"
+                                           placeholder="Tự sinh theo Màu + Size"
+                                           readonly
+                                           disabled>
                                 </td>
 
                                 <td>
@@ -370,7 +381,7 @@
                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                    class="form-control form-control-sm @error('thumbnail') is-invalid @enderror">
             <div id="thumbnail-file-meta" class="form-text">
-                Định dạng JPG, JPEG, PNG, WEBP. Dung lượng tối đa 2MB.
+                Định dạng JPG, JPEG, PNG, WEBP. Dung lượng tối đa 2MB. Nếu bỏ trống nhưng có tải ảnh Gallery bên trái, hệ thống tự chọn ảnh Gallery đầu tiên làm ảnh đại diện.
             </div>
             @error('thumbnail')
                 <div class="invalid-feedback d-block">{{ $message }}</div>
@@ -549,18 +560,12 @@
             </select>
         </td>
         <td>
-            <div class="input-group input-group-sm">
-                <input type="text"
-                       name="variants[__INDEX__][sku]"
-                       value=""
-                       class="form-control font-monospace variant-sku"
-                       placeholder="VD: CW2288-111-TRA-42">
-                <button type="button"
-                        class="btn btn-outline-secondary btn-auto-sku"
-                        title="Tự tạo mã SKU từ Style Code + Màu + Size">
-                    <i class="bi bi-magic"></i>
-                </button>
-            </div>
+            <input type="text"
+                   value=""
+                   class="form-control form-control-sm bg-light font-monospace text-muted variant-sku-preview"
+                   placeholder="Tự sinh theo Màu + Size"
+                   readonly
+                   disabled>
         </td>
         <td>
             <input type="number"
@@ -688,14 +693,32 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 3. Thêm / Xóa dòng biến thể động & Gợi ý mã SKU
+    // 3. Thêm / Xóa dòng biến thể động & Xem trước mã SKU tự sinh
     const tbody = document.getElementById('variants-tbody');
     const template = document.getElementById('variant-row-template');
     const addBtn = document.getElementById('add-variant-btn');
     const emptyHint = document.getElementById('variants-empty-hint');
     const countBadge = document.getElementById('variants-count-badge');
-    const styleCodeInput = document.getElementById('style_code');
+    const existingStyleCode = @json($isEdit ? $sneaker->style_code : 'AUTO');
     let nextIndex = {{ $nextVariantIndex }};
+
+    function updateRowSkuPreview(row) {
+        const colorSelect = row.querySelector('.variant-color');
+        const sizeSelect = row.querySelector('.variant-size');
+        const skuPreview = row.querySelector('.variant-sku-preview');
+        if (!skuPreview) return;
+
+        const colorOpt = colorSelect && colorSelect.selectedOptions[0];
+        const sizeOpt = sizeSelect && sizeSelect.selectedOptions[0];
+        const colorCode = (colorOpt && colorOpt.dataset.code) ? colorOpt.dataset.code : '';
+        const euSize = (sizeOpt && sizeOpt.dataset.eu) ? sizeOpt.dataset.eu : '';
+
+        if (colorCode && euSize) {
+            skuPreview.value = existingStyleCode + '-' + colorCode + '-' + euSize;
+        } else {
+            skuPreview.value = '';
+        }
+    }
 
     function refreshVariantMeta() {
         const count = tbody ? tbody.querySelectorAll('tr.variant-row').length : 0;
@@ -723,27 +746,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     row.remove();
                     refreshVariantMeta();
                 }
-                return;
             }
+        });
 
-            const skuBtn = event.target.closest('.btn-auto-sku');
-            if (skuBtn) {
-                const row = skuBtn.closest('tr.variant-row');
-                if (!row) return;
-                const colorSelect = row.querySelector('.variant-color');
-                const sizeSelect = row.querySelector('.variant-size');
-                const skuInput = row.querySelector('.variant-sku');
-
-                const styleCode = (styleCodeInput ? styleCodeInput.value.trim().toUpperCase() : '') || 'SNK';
-                const colorOpt = colorSelect && colorSelect.selectedOptions[0];
-                const sizeOpt = sizeSelect && sizeSelect.selectedOptions[0];
-                const colorCode = (colorOpt && colorOpt.dataset.code) ? colorOpt.dataset.code : 'CLR';
-                const euSize = (sizeOpt && sizeOpt.dataset.eu) ? sizeOpt.dataset.eu : 'XX';
-
-                if (skuInput) {
-                    skuInput.value = styleCode + '-' + colorCode + '-' + euSize;
-                    skuInput.focus();
-                }
+        tbody.addEventListener('change', function (event) {
+            if (event.target.matches('.variant-color, .variant-size')) {
+                const row = event.target.closest('tr.variant-row');
+                if (row) updateRowSkuPreview(row);
             }
         });
     }

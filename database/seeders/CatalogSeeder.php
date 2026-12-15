@@ -17,11 +17,13 @@ class CatalogSeeder extends Seeder
     {
         // 1. Thương hiệu (Brands)
         $brands = [
-            ['name' => 'Nike', 'description' => 'Thương hiệu thể thao & sneaker hàng đầu thế giới với các dòng huyền thoại Air Force 1, Dunk, Air Max.'],
+            ['name' => 'Nike', 'description' => 'Thương hiệu thể thao & sneaker hàng đầu thế giới với các dòng huyền thoại Air Force 1, Dunk, Pegasus, Kyrie.'],
             ['name' => 'Air Jordan', 'description' => 'Biểu tượng văn hóa bóng rổ và streetwear từ huyền thoại Michael Jordan.'],
-            ['name' => 'Adidas', 'description' => 'Di sản thể thao Đức nổi bật với Samba, Gazelle, Stan Smith và công nghệ đệm Boost.'],
-            ['name' => 'New Balance', 'description' => 'Phong cách retro-runner êm ái đặc trưng với 550, 530 và dòng 990 cao cấp.'],
-            ['name' => 'Puma', 'description' => 'Thiết kế trẻ trung, năng động với các dòng Suede, Palermo và Speedcat.'],
+            ['name' => 'Adidas', 'description' => 'Di sản thể thao Đức nổi bật với Samba, Gazelle, Campus 00s và công nghệ đệm Boost.'],
+            ['name' => 'New Balance', 'description' => 'Phong cách retro-runner êm ái đặc trưng với 550, 530, 247 và dòng 990 Made in USA cao cấp.'],
+            ['name' => 'Puma', 'description' => 'Thiết kế trẻ trung, năng động với các dòng Suede XL, Smash và Speedcat.'],
+            ['name' => 'Vans', 'description' => 'Thương hiệu giày trượt ván kinh điển California nổi tiếng với Old Skool, Sk8-Hi và đế bánh quế Waffle.'],
+            ['name' => 'Converse', 'description' => 'Biểu tượng giày vải Canvas vượt thời gian với dòng Chuck 70 cổ điển.'],
             ['name' => 'Ananas', 'description' => 'Thương hiệu sneaker Make-in-Vietnam nổi tiếng với dòng Basas, Urbas và Vintas.'],
         ];
 

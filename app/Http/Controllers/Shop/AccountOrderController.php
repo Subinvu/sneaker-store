@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Review;
 use App\Services\OrderService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -36,9 +37,17 @@ class AccountOrderController extends Controller
     public function show(Order $order): View
     {
         $this->authorize('view', $order);
-        $order->load('items');
+        $order->load(['items.sneaker']);
 
-        return view('shop.orders.show', compact('order'));
+        $sneakerIds = $order->items->pluck('sneaker_id')->filter()->unique()->all();
+        $reviewedSneakerIds = $sneakerIds !== []
+            ? Review::where('user_id', auth()->id())
+                ->whereIn('sneaker_id', $sneakerIds)
+                ->pluck('sneaker_id')
+                ->all()
+            : [];
+
+        return view('shop.orders.show', compact('order', 'reviewedSneakerIds'));
     }
 
     public function cancel(Request $request, Order $order): RedirectResponse

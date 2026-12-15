@@ -58,7 +58,6 @@ Route::prefix('cart')->name('shop.cart.')->group(function () {
 
 Route::prefix('api/locations')->middleware('throttle:60,1')->name('api.locations.')->group(function () {
     Route::get('/provinces', [LocationApiController::class, 'provinces'])->name('provinces');
-    Route::get('/districts/{code}', [LocationApiController::class, 'districts'])->whereNumber('code')->name('districts');
     Route::get('/wards/{code}', [LocationApiController::class, 'wards'])->whereNumber('code')->name('wards');
 });
 

@@ -89,23 +89,30 @@ class AdminSneakerTest extends TestCase
         $this->actingAs($inactiveAdmin)->get(route('admin.sneakers.index'))->assertForbidden();
     }
 
-    // TC03: Index pagination (10 per page) & continuous STT across pages
+    // TC03: Index pagination (10 per page) & continuous STT across pages (24 seeded sneakers)
     public function test_tc03_index_displays_paginated_sneakers_with_continuous_stt_and_stock(): void
     {
-        $this->seedCatalogAndSneakers(); // 12 sneakers
+        $this->seedCatalogAndSneakers(); // 24 sneakers
 
         $page1 = $this->actingAs($this->admin)->get(route('admin.sneakers.index'));
         $page1->assertOk()
-            ->assertSee('Trang 1 / 2')
+            ->assertSee('Trang 1 / 3')
             ->assertSee('Hiển thị')
-            ->assertViewHas('sneakers', fn ($paginator) => $paginator->count() === 10 && $paginator->total() === 12);
+            ->assertViewHas('sneakers', fn ($paginator) => $paginator->count() === 10 && $paginator->total() === 24);
 
         $page2 = $this->actingAs($this->admin)->get(route('admin.sneakers.index', ['page' => 2]));
         $page2->assertOk()
-            ->assertSee('Trang 2 / 2')
+            ->assertSee('Trang 2 / 3')
             ->assertSee('<td class="ps-3 text-muted small">11</td>', false)
-            ->assertSee('<td class="ps-3 text-muted small">12</td>', false)
-            ->assertViewHas('sneakers', fn ($paginator) => $paginator->count() === 2);
+            ->assertSee('<td class="ps-3 text-muted small">20</td>', false)
+            ->assertViewHas('sneakers', fn ($paginator) => $paginator->count() === 10);
+
+        $page3 = $this->actingAs($this->admin)->get(route('admin.sneakers.index', ['page' => 3]));
+        $page3->assertOk()
+            ->assertSee('Trang 3 / 3')
+            ->assertSee('<td class="ps-3 text-muted small">21</td>', false)
+            ->assertSee('<td class="ps-3 text-muted small">24</td>', false)
+            ->assertViewHas('sneakers', fn ($paginator) => $paginator->count() === 4);
     }
 
     // TC04: Multi-criteria filter (brand + keyword matching name/style_code/silhouette)
@@ -160,14 +167,13 @@ class AdminSneakerTest extends TestCase
             ->assertViewHas('sneakers', fn ($p) => $p->count() === 3 && $p->total() === 13);
     }
 
-    // TC06: Empty required fields show Vietnamese validation errors
+    // TC06: Empty required fields show Vietnamese validation errors (codes are auto-generated)
     public function test_tc06_empty_required_fields_fail_with_vietnamese_messages(): void
     {
         $response = $this->actingAs($this->admin)
             ->from(route('admin.sneakers.create'))
             ->post(route('admin.sneakers.store'), [
                 'name' => '',
-                'style_code' => '',
                 'price' => '',
                 'gender' => 'unisex',
                 'fit_note' => 'true_to_size',
@@ -176,7 +182,6 @@ class AdminSneakerTest extends TestCase
                     [
                         'color_id' => '',
                         'size_id' => '',
-                        'sku' => '',
                         'stock' => '',
                     ],
                 ],
@@ -185,11 +190,9 @@ class AdminSneakerTest extends TestCase
         $response->assertRedirect(route('admin.sneakers.create'))
             ->assertSessionHasErrors([
                 'name' => 'Tên sản phẩm không được để trống.',
-                'style_code' => 'Mã sản phẩm (Style Code) không được để trống.',
                 'price' => 'Giá gốc không được để trống.',
                 'variants.0.color_id' => 'Vui lòng chọn Màu sắc cho từng dòng biến thể.',
                 'variants.0.size_id' => 'Vui lòng chọn Size cho từng dòng biến thể.',
-                'variants.0.sku' => 'Vui lòng nhập Mã SKU cho từng dòng biến thể.',
                 'variants.0.stock' => 'Vui lòng nhập số lượng tồn kho cho từng dòng biến thể.',
             ]);
     }
@@ -278,20 +281,16 @@ class AdminSneakerTest extends TestCase
         $this->assertStringContainsString('2MB', session('errors')->first('gallery.0'));
     }
 
-    // TC10: Variant cross-row duplicate (color+size), duplicate SKU in form, existing SKU in DB
+    // TC10: Variant cross-row duplicate (color+size) is blocked and old input preserved
     public function test_tc10_variant_duplicate_combo_and_sku_are_blocked_and_old_input_preserved(): void
     {
         $this->seedCatalogAndSneakers();
         $color = Color::firstOrFail();
         $size1 = Size::orderBy('sort_order')->firstOrFail();
-        $size2 = Size::orderBy('sort_order')->skip(1)->firstOrFail();
-        $existingSku = SneakerVariant::firstOrFail()->sku;
 
-        // 1. Duplicate color + size & duplicate SKU in same form
         $response = $this->actingAs($this->admin)
             ->post(route('admin.sneakers.store'), [
                 'name' => 'Nike Variant Validation Test',
-                'style_code' => 'VAR-001',
                 'gender' => 'unisex',
                 'fit_note' => 'true_to_size',
                 'price' => 2900000,
@@ -300,47 +299,23 @@ class AdminSneakerTest extends TestCase
                     [
                         'color_id' => $color->id,
                         'size_id' => $size1->id,
-                        'sku' => 'VAR-001-A',
                         'stock' => 5,
                         'is_active' => '1',
                     ],
                     [
                         'color_id' => $color->id,
                         'size_id' => $size1->id,
-                        'sku' => 'VAR-001-A',
                         'stock' => 7,
                         'is_active' => '1',
                     ],
                 ],
             ]);
 
-        $response->assertSessionHasErrors(['variants.1.size_id', 'variants.1.sku']);
+        $response->assertSessionHasErrors(['variants.1.size_id']);
         $this->assertNotEmpty(session('_old_input.variants'));
-
-        // 2. Existing SKU in DB
-        $response2 = $this->actingAs($this->admin)
-            ->post(route('admin.sneakers.store'), [
-                'name' => 'Nike Variant Existing SKU Test',
-                'style_code' => 'VAR-002',
-                'gender' => 'unisex',
-                'fit_note' => 'true_to_size',
-                'price' => 2900000,
-                'status' => 'active',
-                'variants' => [
-                    [
-                        'color_id' => $color->id,
-                        'size_id' => $size2->id,
-                        'sku' => $existingSku,
-                        'stock' => 4,
-                        'is_active' => '1',
-                    ],
-                ],
-            ]);
-
-        $response2->assertSessionHasErrors(['variants.0.sku']);
     }
 
-    // TC11 & TC12: Store sneaker with thumbnail, gallery, variants, and auto unique slug (-2)
+    // TC11 & TC12: Store sneaker with auto-generated codes, gallery-to-thumbnail fallback, variants, and auto unique slug (-2)
     public function test_tc11_and_tc12_create_sneaker_with_uploads_variants_and_unique_slug(): void
     {
         Storage::fake('public');
@@ -356,13 +331,11 @@ class AdminSneakerTest extends TestCase
         $gallery1 = UploadedFile::fake()->image('g1.png', 800, 600);
         $gallery2 = UploadedFile::fake()->image('g2.webp', 800, 600);
 
-        // TC11: First sneaker with empty slug
+        // TC11: First sneaker -> style_code, slug, and variant SKUs are all auto-generated
         $res1 = $this->actingAs($this->admin)->post(route('admin.sneakers.store'), [
             'brand_id' => $brand->id,
             'category_id' => $category->id,
             'name' => 'Nike Air Max 97 Silver Bullet',
-            'slug' => '',
-            'style_code' => 'DM0028-002',
             'silhouette' => 'Air Max 97',
             'gender' => 'unisex',
             'fit_note' => 'true_to_size',
@@ -379,7 +352,6 @@ class AdminSneakerTest extends TestCase
                 [
                     'color_id' => $color1->id,
                     'size_id' => $size1->id,
-                    'sku' => 'DM0028-002-TRA-36',
                     'price_override' => '',
                     'stock' => 5,
                     'is_active' => '1',
@@ -387,7 +359,6 @@ class AdminSneakerTest extends TestCase
                 [
                     'color_id' => $color1->id,
                     'size_id' => $size2->id,
-                    'sku' => 'DM0028-002-TRA-37',
                     'price_override' => 3900000,
                     'stock' => 8,
                     'is_active' => '1',
@@ -398,8 +369,8 @@ class AdminSneakerTest extends TestCase
         $res1->assertRedirect(route('admin.sneakers.index'))
             ->assertSessionHas('ok');
 
-        $sneaker1 = Sneaker::where('style_code', 'DM0028-002')->with(['variants', 'images'])->firstOrFail();
-        $this->assertSame('nike-air-max-97-silver-bullet', $sneaker1->slug);
+        $sneaker1 = Sneaker::where('slug', 'nike-air-max-97-silver-bullet')->with(['variants', 'images'])->firstOrFail();
+        $this->assertMatchesRegularExpression('/^NK-\d{4}-\d{4}$/', $sneaker1->style_code);
         $this->assertNotNull($sneaker1->thumbnail_path);
         Storage::disk('public')->assertExists($sneaker1->thumbnail_path);
         $this->assertCount(2, $sneaker1->images);
@@ -409,32 +380,37 @@ class AdminSneakerTest extends TestCase
         }
         $this->assertCount(2, $sneaker1->variants);
         $this->assertSame(13, (int) $sneaker1->variants->sum('stock'));
+        foreach ($sneaker1->variants as $v) {
+            $this->assertStringStartsWith($sneaker1->style_code . '-', $v->sku);
+        }
 
-        // Check index shows 13 đôi & 2 biến thể
+        // Check index shows auto-generated style_code, 13 đôi & 2 biến thể
         $this->actingAs($this->admin)
             ->get(route('admin.sneakers.index'))
             ->assertOk()
-            ->assertSee('DM0028-002')
+            ->assertSee($sneaker1->style_code)
             ->assertSee('13 đôi')
             ->assertSee('2 biến thể');
 
-        // TC12: Second sneaker with same name & empty slug -> -2 suffix
+        // TC12: Second sneaker with same name & ONLY gallery image (no thumbnail) -> -2 slug + first gallery becomes thumbnail!
+        $galleryOnly = UploadedFile::fake()->image('gallery-fallback.jpg', 800, 600);
         $res2 = $this->actingAs($this->admin)->post(route('admin.sneakers.store'), [
             'brand_id' => $brand->id,
             'category_id' => $category->id,
             'name' => 'Nike Air Max 97 Silver Bullet',
-            'slug' => '',
-            'style_code' => 'DM0028-003',
             'gender' => 'unisex',
             'fit_note' => 'true_to_size',
             'price' => 4200000,
             'status' => 'draft',
+            'gallery' => [$galleryOnly],
             'variants' => [],
         ]);
 
         $res2->assertRedirect(route('admin.sneakers.index'))->assertSessionHas('ok');
-        $sneaker2 = Sneaker::where('style_code', 'DM0028-003')->firstOrFail();
-        $this->assertSame('nike-air-max-97-silver-bullet-2', $sneaker2->slug);
+        $sneaker2 = Sneaker::where('slug', 'nike-air-max-97-silver-bullet-2')->with('images')->firstOrFail();
+        $this->assertNotSame($sneaker1->style_code, $sneaker2->style_code);
+        $this->assertNotNull($sneaker2->thumbnail_path);
+        $this->assertSame($sneaker2->images->first()->image_path, $sneaker2->thumbnail_path);
     }
 
     // TC13: Show page renders full metadata, gallery, and variant table
@@ -489,13 +465,11 @@ class AdminSneakerTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Keep own style_code, slug, v1 sku; remove v2; add v3
+        // Keep immutable style_code; update v1, remove v2, add v3 with auto-generated SKUs
         $res = $this->actingAs($this->admin)->put(route('admin.sneakers.update', $sneaker), [
             'brand_id' => $sneaker->brand_id,
             'category_id' => $sneaker->category_id,
             'name' => 'Nike Air Max 97 Silver Bullet',
-            'slug' => 'nike-air-max-97-silver-bullet',
-            'style_code' => 'DM0028-002',
             'gender' => 'unisex',
             'fit_note' => 'true_to_size',
             'price' => 4200000,
@@ -506,7 +480,6 @@ class AdminSneakerTest extends TestCase
                     'id' => $v1->id,
                     'color_id' => $color1->id,
                     'size_id' => $size1->id,
-                    'sku' => 'DM0028-002-V1',
                     'stock' => 12,
                     'is_active' => '1',
                 ],
@@ -514,7 +487,6 @@ class AdminSneakerTest extends TestCase
                     'id' => '',
                     'color_id' => $color2->id,
                     'size_id' => $size3->id,
-                    'sku' => 'DM0028-002-V3',
                     'price_override' => 3800000,
                     'stock' => 4,
                     'is_active' => '1',
@@ -525,19 +497,18 @@ class AdminSneakerTest extends TestCase
         $res->assertRedirect(route('admin.sneakers.index'))->assertSessionHas('ok');
 
         $sneaker->refresh();
+        $this->assertSame('DM0028-002', $sneaker->style_code);
         $this->assertSame('3690000', (string) $sneaker->sale_price);
-        $this->assertDatabaseHas('sneaker_variants', ['id' => $v1->id, 'sku' => 'DM0028-002-V1', 'stock' => 12]);
+        $this->assertDatabaseHas('sneaker_variants', ['id' => $v1->id, 'stock' => 12]);
         $this->assertDatabaseMissing('sneaker_variants', ['id' => $v2->id]);
-        $this->assertDatabaseHas('sneaker_variants', ['sneaker_id' => $sneaker->id, 'sku' => 'DM0028-002-V3', 'stock' => 4]);
+        $this->assertCount(2, $sneaker->variants);
 
-        // Also verify swapping SKUs/sizes between two kept rows works without SQL unique crash
-        $v3 = SneakerVariant::where('sku', 'DM0028-002-V3')->firstOrFail();
+        // Also verify swapping combos between two kept rows works without SQL unique crash
+        $v3 = $sneaker->variants()->where('color_id', $color2->id)->where('size_id', $size3->id)->firstOrFail();
         $swapRes = $this->actingAs($this->admin)->put(route('admin.sneakers.update', $sneaker), [
             'brand_id' => $sneaker->brand_id,
             'category_id' => $sneaker->category_id,
             'name' => $sneaker->name,
-            'slug' => $sneaker->slug,
-            'style_code' => $sneaker->style_code,
             'gender' => 'unisex',
             'fit_note' => 'true_to_size',
             'price' => 4200000,
@@ -548,7 +519,6 @@ class AdminSneakerTest extends TestCase
                     'id' => $v1->id,
                     'color_id' => $color2->id,
                     'size_id' => $size3->id,
-                    'sku' => 'DM0028-002-V3',
                     'stock' => 9,
                     'is_active' => '1',
                 ],
@@ -556,7 +526,6 @@ class AdminSneakerTest extends TestCase
                     'id' => $v3->id,
                     'color_id' => $color1->id,
                     'size_id' => $size1->id,
-                    'sku' => 'DM0028-002-V1',
                     'stock' => 6,
                     'is_active' => '1',
                 ],

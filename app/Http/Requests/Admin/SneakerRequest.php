@@ -6,7 +6,6 @@ use App\Models\Sneaker;
 use App\Models\SneakerVariant;
 use App\Rules\NoForbiddenWords;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -19,13 +18,8 @@ class SneakerRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $rawSlug = trim((string) $this->input('slug', ''));
-        $rawStyleCode = trim((string) $this->input('style_code', ''));
-
         $payload = [
             'name' => trim((string) $this->input('name', '')),
-            'slug' => $rawSlug !== '' ? Str::slug($rawSlug) : null,
-            'style_code' => $rawStyleCode !== '' ? strtoupper($rawStyleCode) : '',
             'silhouette' => $this->nullableTrim('silhouette'),
             'upper_material' => $this->nullableTrim('upper_material'),
             'description' => $this->nullableTrim('description'),
@@ -50,7 +44,6 @@ class SneakerRequest extends FormRequest
                     'id' => ($row['id'] ?? '') !== '' ? (int) $row['id'] : null,
                     'color_id' => ($row['color_id'] ?? '') !== '' ? (int) $row['color_id'] : null,
                     'size_id' => ($row['size_id'] ?? '') !== '' ? (int) $row['size_id'] : null,
-                    'sku' => strtoupper(trim((string) ($row['sku'] ?? ''))),
                     'price_override' => ($row['price_override'] ?? '') !== '' ? $row['price_override'] : null,
                     'stock' => ($row['stock'] ?? '') !== '' ? $row['stock'] : null,
                     'is_active' => array_key_exists('is_active', $row)
@@ -70,25 +63,10 @@ class SneakerRequest extends FormRequest
      */
     public function rules(): array
     {
-        $sneakerId = $this->currentSneakerId();
-
         return [
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'name' => ['required', 'string', 'min:3', 'max:200', new NoForbiddenWords],
-            'slug' => [
-                'nullable',
-                'string',
-                'max:220',
-                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::unique('sneakers', 'slug')->ignore($sneakerId),
-            ],
-            'style_code' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('sneakers', 'style_code')->ignore($sneakerId),
-            ],
             'silhouette' => ['nullable', 'string', 'max:100'],
             'gender' => ['required', Rule::in(['men', 'women', 'unisex', 'kids'])],
             'fit_note' => ['required', Rule::in(['true_to_size', 'runs_small', 'runs_large'])],
@@ -110,7 +88,6 @@ class SneakerRequest extends FormRequest
             'variants.*.id' => ['nullable', 'integer'],
             'variants.*.color_id' => ['required', 'integer', 'exists:colors,id'],
             'variants.*.size_id' => ['required', 'integer', 'exists:sizes,id'],
-            'variants.*.sku' => ['required', 'string', 'max:64'],
             'variants.*.price_override' => ['nullable', 'integer', 'min:1000', 'max:999999999'],
             'variants.*.stock' => ['required', 'integer', 'min:0', 'max:999999'],
             'variants.*.is_active' => ['boolean'],
@@ -118,7 +95,7 @@ class SneakerRequest extends FormRequest
     }
 
     /**
-     * Kiểm tra nâng cao các ràng buộc liên dòng & trùng lặp biến thể trước khi lưu DB.
+     * Kiểm tra nâng cao các ràng buộc liên dòng & trùng lặp cặp (Màu, Size) trước khi lưu DB.
      *
      * @return array<int, callable(Validator): void>
      */
@@ -137,7 +114,6 @@ class SneakerRequest extends FormRequest
                     : [];
 
                 $seenCombos = [];
-                $seenSkus = [];
                 $rowNumber = 0;
 
                 foreach ($variants as $key => $row) {
@@ -149,7 +125,7 @@ class SneakerRequest extends FormRequest
                     $variantId = ! empty($row['id']) ? (int) $row['id'] : null;
                     if ($variantId !== null && ! in_array($variantId, $existingIds, true)) {
                         $validator->errors()->add(
-                            "variants.{$key}.sku",
+                            "variants.{$key}.color_id",
                             "Biến thể dòng #{$rowNumber} không thuộc sản phẩm đang chỉnh sửa."
                         );
                     }
@@ -165,30 +141,6 @@ class SneakerRequest extends FormRequest
                             );
                         } else {
                             $seenCombos[$comboKey] = $rowNumber;
-                        }
-                    }
-
-                    $sku = strtoupper(trim((string) ($row['sku'] ?? '')));
-                    if ($sku !== '') {
-                        if (isset($seenSkus[$sku])) {
-                            $validator->errors()->add(
-                                "variants.{$key}.sku",
-                                "Mã SKU \"{$sku}\" ở dòng #{$rowNumber} bị trùng với dòng #{$seenSkus[$sku]}."
-                            );
-                        } else {
-                            $seenSkus[$sku] = $rowNumber;
-
-                            // Trong cùng sản phẩm đã kiểm tra trùng bằng $seenSkus; chỉ cần kiểm tra trùng với sản phẩm khác
-                            $duplicateInDb = SneakerVariant::where('sku', $sku)
-                                ->when($sneakerId !== null, fn ($q) => $q->where('sneaker_id', '!=', $sneakerId))
-                                ->exists();
-
-                            if ($duplicateInDb) {
-                                $validator->errors()->add(
-                                    "variants.{$key}.sku",
-                                    "Mã SKU \"{$sku}\" ở dòng #{$rowNumber} đã tồn tại trong hệ thống."
-                                );
-                            }
                         }
                     }
                 }
@@ -216,9 +168,6 @@ class SneakerRequest extends FormRequest
             'mimes' => ':attribute chỉ chấp nhận định dạng JPG, JPEG, PNG hoặc WEBP.',
             'name.min' => 'Tên sản phẩm phải có ít nhất :min ký tự.',
             'name.max' => 'Tên sản phẩm không được vượt quá :max ký tự.',
-            'slug.max' => 'Đường dẫn (Slug) không được vượt quá :max ký tự.',
-            'slug.regex' => 'Đường dẫn (Slug) chỉ được chứa chữ thường không dấu, số và dấu gạch ngang.',
-            'style_code.max' => 'Mã sản phẩm (Style Code) không được vượt quá :max ký tự.',
             'price.min' => 'Giá gốc tối thiểu là :min ₫.',
             'price.max' => 'Giá gốc không được vượt quá :max ₫.',
             'sale_price.min' => 'Giá khuyến mãi tối thiểu là :min ₫.',
@@ -228,8 +177,6 @@ class SneakerRequest extends FormRequest
             'gallery.*.max' => 'Mỗi ảnh Gallery không được lớn hơn 2MB (2048 KB).',
             'variants.*.color_id.required' => 'Vui lòng chọn Màu sắc cho từng dòng biến thể.',
             'variants.*.size_id.required' => 'Vui lòng chọn Size cho từng dòng biến thể.',
-            'variants.*.sku.required' => 'Vui lòng nhập Mã SKU cho từng dòng biến thể.',
-            'variants.*.sku.max' => 'Mã SKU biến thể không được vượt quá :max ký tự.',
             'variants.*.price_override.min' => 'Giá riêng biến thể tối thiểu là :min ₫.',
             'variants.*.stock.required' => 'Vui lòng nhập số lượng tồn kho cho từng dòng biến thể.',
             'variants.*.stock.min' => 'Tồn kho biến thể không được nhỏ hơn 0.',
@@ -245,8 +192,6 @@ class SneakerRequest extends FormRequest
             'brand_id' => 'Thương hiệu',
             'category_id' => 'Danh mục',
             'name' => 'Tên sản phẩm',
-            'slug' => 'Đường dẫn (Slug)',
-            'style_code' => 'Mã sản phẩm (Style Code)',
             'silhouette' => 'Dòng giày (Silhouette)',
             'gender' => 'Giới tính',
             'fit_note' => 'Tư vấn form giày',
@@ -265,7 +210,6 @@ class SneakerRequest extends FormRequest
             'variants' => 'Danh sách biến thể',
             'variants.*.color_id' => 'Màu sắc biến thể',
             'variants.*.size_id' => 'Size biến thể',
-            'variants.*.sku' => 'Mã SKU biến thể',
             'variants.*.price_override' => 'Giá riêng biến thể',
             'variants.*.stock' => 'Tồn kho biến thể',
             'variants.*.is_active' => 'Trạng thái biến thể',

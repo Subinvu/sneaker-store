@@ -83,11 +83,16 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label for="update_password_current_password" class="form-label fw-medium small mb-1">Mật khẩu hiện tại</label>
-                            <input id="update_password_current_password"
-                                   name="current_password"
-                                   type="password"
-                                   autocomplete="current-password"
-                                   class="form-control {{ $errors->updatePassword->has('current_password') ? 'is-invalid' : '' }}">
+                            <div class="input-group">
+                                <input id="update_password_current_password"
+                                       name="current_password"
+                                       type="password"
+                                       autocomplete="current-password"
+                                       class="form-control {{ $errors->updatePassword->has('current_password') ? 'is-invalid' : '' }}">
+                                <button type="button" class="btn btn-outline-secondary" data-toggle-password="update_password_current_password" aria-label="Hiện hoặc ẩn mật khẩu">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
                             @foreach($errors->updatePassword->get('current_password') as $msg)
                                 <div class="invalid-feedback d-block">{{ $msg }}</div>
                             @endforeach
@@ -95,11 +100,16 @@
 
                         <div class="col-md-4">
                             <label for="update_password_password" class="form-label fw-medium small mb-1">Mật khẩu mới</label>
-                            <input id="update_password_password"
-                                   name="password"
-                                   type="password"
-                                   autocomplete="new-password"
-                                   class="form-control {{ $errors->updatePassword->has('password') ? 'is-invalid' : '' }}">
+                            <div class="input-group">
+                                <input id="update_password_password"
+                                       name="password"
+                                       type="password"
+                                       autocomplete="new-password"
+                                       class="form-control {{ $errors->updatePassword->has('password') ? 'is-invalid' : '' }}">
+                                <button type="button" class="btn btn-outline-secondary" data-toggle-password="update_password_password" aria-label="Hiện hoặc ẩn mật khẩu">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
                             @foreach($errors->updatePassword->get('password') as $msg)
                                 <div class="invalid-feedback d-block">{{ $msg }}</div>
                             @endforeach
@@ -107,11 +117,16 @@
 
                         <div class="col-md-4">
                             <label for="update_password_password_confirmation" class="form-label fw-medium small mb-1">Xác nhận mật khẩu mới</label>
-                            <input id="update_password_password_confirmation"
-                                   name="password_confirmation"
-                                   type="password"
-                                   autocomplete="new-password"
-                                   class="form-control {{ $errors->updatePassword->has('password_confirmation') ? 'is-invalid' : '' }}">
+                            <div class="input-group">
+                                <input id="update_password_password_confirmation"
+                                       name="password_confirmation"
+                                       type="password"
+                                       autocomplete="new-password"
+                                       class="form-control {{ $errors->updatePassword->has('password_confirmation') ? 'is-invalid' : '' }}">
+                                <button type="button" class="btn btn-outline-secondary" data-toggle-password="update_password_password_confirmation" aria-label="Hiện hoặc ẩn mật khẩu">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
                             @foreach($errors->updatePassword->get('password_confirmation') as $msg)
                                 <div class="invalid-feedback d-block">{{ $msg }}</div>
                             @endforeach
@@ -158,12 +173,17 @@
                         Bạn chắc chắn muốn xóa vĩnh viễn tài khoản này? Nhập mật khẩu hiện tại của bạn để tiếp tục.
                     </p>
                     <label for="delete_password" class="form-label fw-medium small mb-1">Mật khẩu xác nhận</label>
-                    <input id="delete_password"
-                           name="password"
-                           type="password"
-                           class="form-control {{ $errors->userDeletion->has('password') ? 'is-invalid' : '' }}"
-                           placeholder="Nhập mật khẩu của bạn"
-                           required>
+                    <div class="input-group">
+                        <input id="delete_password"
+                               name="password"
+                               type="password"
+                               class="form-control {{ $errors->userDeletion->has('password') ? 'is-invalid' : '' }}"
+                               placeholder="Nhập mật khẩu của bạn"
+                               required>
+                        <button type="button" class="btn btn-outline-secondary" data-toggle-password="delete_password" aria-label="Hiện hoặc ẩn mật khẩu">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                     @foreach($errors->userDeletion->get('password') as $msg)
                         <div class="invalid-feedback d-block">{{ $msg }}</div>
                     @endforeach

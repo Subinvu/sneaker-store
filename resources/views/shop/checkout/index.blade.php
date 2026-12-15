@@ -37,57 +37,37 @@
                     </div>
 
                     <div class="bg-white border rounded-4 p-4 mb-4">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                            <div>
-                                <h2 class="h6 fw-bold mb-0">2. Địa chỉ giao hàng (API Hành chính Việt Nam)</h2>
-                                <div class="text-muted small" id="locationApiStatus">Đang tải danh sách Tỉnh / Thành phố...</div>
-                            </div>
-                            <button type="button" id="toggleManualAddressBtn" class="btn btn-sm btn-sh-outline py-1 px-2">
-                                Nhập tay địa chỉ
-                            </button>
+                        <div class="mb-3">
+                            <h2 class="h6 fw-bold mb-1">2. Địa chỉ giao hàng (Đơn vị hành chính Việt Nam mới)</h2>
+                            <div class="text-muted small" id="locationApiStatus">Đang tải danh sách 34 Tỉnh / Thành phố...</div>
                         </div>
 
-                        {{-- Chế độ chọn qua API Provinces --}}
+                        <input type="hidden" id="provinceInput" name="province" value="{{ old('province') }}">
+                        <input type="hidden" id="wardInput" name="ward" value="{{ old('ward') }}">
+
+                        {{-- Chọn địa chỉ 2 cấp chuẩn mới nhất: Tỉnh/Thành phố -> Phường/Xã/Đặc khu --}}
                         <div id="apiAddressWrap" class="row g-3 mb-3">
-                            <div class="col-md-4">
-                                <label for="provinceSelect" class="form-label fw-medium small mb-1">Tỉnh / Thành phố <span class="text-danger">*</span></label>
-                                <select id="provinceSelect" class="form-select @error('province') is-invalid @enderror">
-                                    <option value="">-- Chọn Tỉnh/TP --</option>
+                            <div class="col-md-6">
+                                <label for="provinceSelect" class="form-label fw-medium small mb-1">
+                                    Tỉnh / Thành phố <span class="text-danger">*</span>
+                                </label>
+                                <select id="provinceSelect" class="form-select @error('province') is-invalid @enderror" required>
+                                    <option value="">-- Chọn Tỉnh / Thành phố --</option>
                                 </select>
+                                @error('province')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
                             </div>
-                            <div class="col-md-4">
-                                <label for="districtSelect" class="form-label fw-medium small mb-1">Quận / Huyện <span class="text-danger">*</span></label>
-                                <select id="districtSelect" class="form-select @error('district') is-invalid @enderror" disabled>
-                                    <option value="">-- Chọn Quận/Huyện --</option>
+                            <div class="col-md-6">
+                                <label for="wardSelect" class="form-label fw-medium small mb-1">
+                                    Phường / Xã / Đặc khu <span class="text-danger">*</span>
+                                </label>
+                                <select id="wardSelect" class="form-select @error('ward') is-invalid @enderror" disabled required>
+                                    <option value="">-- Chọn Phường / Xã / Đặc khu --</option>
                                 </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label for="wardSelect" class="form-label fw-medium small mb-1">Phường / Xã <span class="text-danger">*</span></label>
-                                <select id="wardSelect" class="form-select @error('ward') is-invalid @enderror" disabled>
-                                    <option value="">-- Chọn Phường/Xã --</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {{-- Chế độ nhập tay dự phòng (tự bật khi API mất mạng / lỗi) --}}
-                        <div id="manualAddressWrap" class="row g-3 mb-3 d-none">
-                            <div class="col-md-4">
-                                <label for="provinceInput" class="form-label fw-medium small mb-1">Tỉnh / Thành phố <span class="text-danger">*</span></label>
-                                <input id="provinceInput" type="text" name="province" value="{{ old('province') }}"
-                                       class="form-control @error('province') is-invalid @enderror" placeholder="VD: TP. Hồ Chí Minh">
-                                @error('province')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-md-4">
-                                <label for="districtInput" class="form-label fw-medium small mb-1">Quận / Huyện <span class="text-danger">*</span></label>
-                                <input id="districtInput" type="text" name="district" value="{{ old('district') }}"
-                                       class="form-control @error('district') is-invalid @enderror" placeholder="VD: Quận Tân Phú">
-                                @error('district')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-md-4">
-                                <label for="wardInput" class="form-label fw-medium small mb-1">Phường / Xã <span class="text-danger">*</span></label>
-                                <input id="wardInput" type="text" name="ward" value="{{ old('ward') }}"
-                                       class="form-control @error('ward') is-invalid @enderror" placeholder="VD: Phường Tây Thạnh">
-                                @error('ward')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                @error('ward')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
                             </div>
                         </div>
 
@@ -191,34 +171,14 @@
 
 @push('scripts')
 <script>
-    const apiWrap = document.getElementById('apiAddressWrap');
-    const manualWrap = document.getElementById('manualAddressWrap');
-    const toggleBtn = document.getElementById('toggleManualAddressBtn');
     const statusText = document.getElementById('locationApiStatus');
-
     const provinceSelect = document.getElementById('provinceSelect');
-    const districtSelect = document.getElementById('districtSelect');
     const wardSelect = document.getElementById('wardSelect');
-
     const provinceInput = document.getElementById('provinceInput');
-    const districtInput = document.getElementById('districtInput');
     const wardInput = document.getElementById('wardInput');
 
-    let manualMode = false;
-
-    function setManualMode(enabled, reasonText = null) {
-        manualMode = enabled;
-        apiWrap.classList.toggle('d-none', enabled);
-        manualWrap.classList.toggle('d-none', !enabled);
-        toggleBtn.textContent = enabled ? 'Chọn từ danh sách API' : 'Nhập tay địa chỉ';
-        if (reasonText) {
-            statusText.textContent = reasonText;
-        }
-    }
-
-    toggleBtn?.addEventListener('click', () => {
-        setManualMode(!manualMode, !manualMode ? 'Đang dùng chế độ nhập địa chỉ thủ công.' : 'Chọn địa chỉ từ API Hành chính Việt Nam.');
-    });
+    const initialProvinceName = provinceInput.value || '';
+    const initialWardName = wardInput.value || '';
 
     async function loadProvinces() {
         try {
@@ -227,96 +187,62 @@
             if (!Array.isArray(list) || list.length === 0) {
                 throw new Error('Empty location list');
             }
-            provinceSelect.innerHTML = '<option value="">-- Chọn Tỉnh/TP --</option>';
+            provinceSelect.innerHTML = '<option value="">-- Chọn Tỉnh / Thành phố --</option>';
             list.forEach((p) => {
                 const opt = document.createElement('option');
                 opt.value = p.code;
                 opt.textContent = p.name;
                 opt.dataset.name = p.name;
-                if (provinceInput.value && provinceInput.value === p.name) {
+                if (initialProvinceName && initialProvinceName === p.name) {
                     opt.selected = true;
                 }
                 provinceSelect.appendChild(opt);
             });
-            statusText.textContent = `Đã nạp ${list.length} Tỉnh / Thành phố (có Cache).`;
+            statusText.textContent = `Đã cập nhật ${list.length} Tỉnh / Thành phố theo đơn vị hành chính mới.`;
             if (provinceSelect.value) {
-                await loadDistricts(provinceSelect.value);
+                await loadWards(provinceSelect.value, initialWardName);
             }
         } catch {
-            setManualMode(true, 'Không kết nối được API địa chỉ — đã tự chuyển sang ô nhập tay dự phòng.');
+            statusText.textContent = 'Không thể tải danh sách Tỉnh / Thành phố. Vui lòng tải lại trang.';
         }
     }
 
-    async function loadDistricts(provinceCode) {
-        districtSelect.disabled = true;
+    async function loadWards(provinceCode, preselectName = '') {
         wardSelect.disabled = true;
-        districtSelect.innerHTML = '<option value="">Đang tải...</option>';
-        wardSelect.innerHTML = '<option value="">-- Chọn Phường/Xã --</option>';
+        wardSelect.innerHTML = '<option value="">Đang tải danh sách Phường / Xã...</option>';
 
         try {
-            const res = await fetch(`/api/locations/districts/${provinceCode}`, { headers: { 'Accept': 'application/json' } });
-            const list = await res.json();
-            if (!Array.isArray(list) || list.length === 0) {
-                throw new Error('Empty districts');
-            }
-            districtSelect.innerHTML = '<option value="">-- Chọn Quận/Huyện --</option>';
-            list.forEach((d) => {
-                const opt = document.createElement('option');
-                opt.value = d.code;
-                opt.textContent = d.name;
-                opt.dataset.name = d.name;
-                districtSelect.appendChild(opt);
-            });
-            districtSelect.disabled = false;
-        } catch {
-            setManualMode(true, 'Không tải được Quận/Huyện từ API — vui lòng nhập tay.');
-        }
-    }
-
-    async function loadWards(districtCode) {
-        wardSelect.disabled = true;
-        wardSelect.innerHTML = '<option value="">Đang tải...</option>';
-
-        try {
-            const res = await fetch(`/api/locations/wards/${districtCode}`, { headers: { 'Accept': 'application/json' } });
+            const res = await fetch(`/api/locations/wards/${provinceCode}`, { headers: { 'Accept': 'application/json' } });
             const list = await res.json();
             if (!Array.isArray(list) || list.length === 0) {
                 throw new Error('Empty wards');
             }
-            wardSelect.innerHTML = '<option value="">-- Chọn Phường/Xã --</option>';
+            wardSelect.innerHTML = '<option value="">-- Chọn Phường / Xã / Đặc khu --</option>';
             list.forEach((w) => {
                 const opt = document.createElement('option');
                 opt.value = w.code;
                 opt.textContent = w.name;
                 opt.dataset.name = w.name;
+                if (preselectName && preselectName === w.name) {
+                    opt.selected = true;
+                    wardInput.value = w.name;
+                }
                 wardSelect.appendChild(opt);
             });
             wardSelect.disabled = false;
         } catch {
-            setManualMode(true, 'Không tải được Phường/Xã từ API — vui lòng nhập tay.');
+            wardSelect.innerHTML = '<option value="">Lỗi tải Phường / Xã — vui lòng chọn lại Tỉnh/TP</option>';
         }
     }
 
     provinceSelect?.addEventListener('change', function () {
         const selected = this.options[this.selectedIndex];
         provinceInput.value = selected?.dataset?.name || '';
-        districtInput.value = '';
-        wardInput.value = '';
-        if (this.value) {
-            loadDistricts(this.value);
-        } else {
-            districtSelect.disabled = true;
-            wardSelect.disabled = true;
-        }
-    });
-
-    districtSelect?.addEventListener('change', function () {
-        const selected = this.options[this.selectedIndex];
-        districtInput.value = selected?.dataset?.name || '';
         wardInput.value = '';
         if (this.value) {
             loadWards(this.value);
         } else {
+            wardSelect.innerHTML = '<option value="">-- Chọn Phường / Xã / Đặc khu --</option>';
             wardSelect.disabled = true;
         }
     });

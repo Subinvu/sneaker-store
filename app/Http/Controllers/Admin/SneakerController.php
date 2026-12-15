@@ -10,6 +10,7 @@ use App\Models\Color;
 use App\Models\Size;
 use App\Models\Sneaker;
 use App\Models\SneakerImage;
+use App\Models\SneakerVariant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ class SneakerController extends Controller
         $gender = $request->query('gender');
 
         $query = ($isTrash ? Sneaker::onlyTrashed() : Sneaker::query())
-            ->with(['brand', 'category'])
+            ->with(['brand', 'category', 'images'])
             ->withSum('variants', 'stock')
             ->withCount('variants')
             ->when($kw !== '', function ($q) use ($kw): void {
@@ -87,7 +88,8 @@ class SneakerController extends Controller
     public function store(SneakerRequest $request): RedirectResponse
     {
         $data = $this->extractSneakerData($request);
-        $data['slug'] = $this->makeUniqueSlug($data['slug'] ?: $data['name']);
+        $data['slug'] = $this->makeUniqueSlug($data['name']);
+        $data['style_code'] = $this->generateUniqueStyleCode($data['brand_id'] ?? null);
 
         $uploadedPaths = [];
 
@@ -102,7 +104,12 @@ class SneakerController extends Controller
                 $sneaker = Sneaker::create($data);
 
                 $this->syncVariants($sneaker, $request->input('variants', []));
-                $this->storeGalleryImages($sneaker, $request, $uploadedPaths);
+                $galleryPaths = $this->storeGalleryImages($sneaker, $request, $uploadedPaths);
+
+                // Nếu Admin chỉ upload ảnh Gallery mà không chọn Thumbnail riêng -> tự dùng ảnh Gallery đầu tiên
+                if (! $sneaker->thumbnail_path && $galleryPaths !== []) {
+                    $sneaker->update(['thumbnail_path' => $galleryPaths[0]]);
+                }
 
                 return $sneaker;
             });
@@ -118,7 +125,7 @@ class SneakerController extends Controller
 
         return redirect()
             ->route('admin.sneakers.index')
-            ->with('ok', "Đã thêm mới sản phẩm \"{$sneaker->name}\" thành công.");
+            ->with('ok', "Đã thêm mới sản phẩm \"{$sneaker->name}\" (Mã: {$sneaker->style_code}) thành công.");
     }
 
     public function show(Sneaker $sneaker): View
@@ -155,7 +162,7 @@ class SneakerController extends Controller
     public function update(SneakerRequest $request, Sneaker $sneaker): RedirectResponse
     {
         $data = $this->extractSneakerData($request);
-        $data['slug'] = $this->makeUniqueSlug($data['slug'] ?: $data['name'], $sneaker->id);
+        $data['slug'] = $this->makeUniqueSlug($data['name'], $sneaker->id);
 
         $oldThumbnail = $sneaker->thumbnail_path;
         $uploadedPaths = [];
@@ -173,7 +180,11 @@ class SneakerController extends Controller
                 $sneaker->update($data);
 
                 $this->syncVariants($sneaker, $request->input('variants', []));
-                $this->storeGalleryImages($sneaker, $request, $uploadedPaths);
+                $galleryPaths = $this->storeGalleryImages($sneaker, $request, $uploadedPaths);
+
+                if (! $sneaker->thumbnail_path && $galleryPaths !== []) {
+                    $sneaker->update(['thumbnail_path' => $galleryPaths[0]]);
+                }
             });
         } catch (Throwable $e) {
             foreach ($uploadedPaths as $path) {
@@ -244,6 +255,11 @@ class SneakerController extends Controller
         $imagePath = $image->image_path;
         $image->delete();
 
+        if ($sneaker->thumbnail_path === $imagePath) {
+            $nextImg = $sneaker->images()->first();
+            $sneaker->update(['thumbnail_path' => $nextImg?->image_path]);
+        }
+
         $this->deleteImageIfUnused($imagePath);
 
         return redirect()
@@ -257,7 +273,7 @@ class SneakerController extends Controller
     private function formReferenceData(): array
     {
         return [
-            'brands' => Brand::orderBy('name')->get(['id', 'name']),
+            'brands' => Brand::orderBy('name')->get(['id', 'name', 'slug']),
             'categories' => Category::orderBy('name')->get(['id', 'name']),
             'colors' => Color::orderBy('name')->get(['id', 'name', 'slug', 'hex_code']),
             'sizes' => Size::orderBy('sort_order')->get(['id', 'eu_size', 'us_size', 'uk_size']),
@@ -273,8 +289,6 @@ class SneakerController extends Controller
             'brand_id',
             'category_id',
             'name',
-            'slug',
-            'style_code',
             'silhouette',
             'gender',
             'fit_note',
@@ -286,6 +300,42 @@ class SneakerController extends Controller
             'status',
             'is_featured',
         ]);
+    }
+
+    /**
+     * Tự động sinh mã sản phẩm (Style Code) duy nhất: VD NK-2026-0001, AJ-2026-0002, SNK-2026-0001.
+     */
+    private function generateUniqueStyleCode(?int $brandId): string
+    {
+        $prefixMap = [
+            'nike' => 'NK',
+            'air-jordan' => 'AJ',
+            'adidas' => 'AD',
+            'new-balance' => 'NB',
+            'puma' => 'PM',
+            'vans' => 'VN',
+            'converse' => 'CV',
+            'ananas' => 'AN',
+        ];
+
+        $prefix = 'SNK';
+        if ($brandId) {
+            $brand = Brand::find($brandId);
+            if ($brand) {
+                $prefix = $prefixMap[$brand->slug]
+                    ?? strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $brand->slug) ?: 'SNK', 0, 3));
+            }
+        }
+
+        $year = now()->format('Y');
+        $seq = Sneaker::withTrashed()->count() + 1;
+
+        do {
+            $code = sprintf('%s-%s-%04d', $prefix, $year, $seq);
+            $seq++;
+        } while (Sneaker::withTrashed()->where('style_code', $code)->exists());
+
+        return $code;
     }
 
     private function makeUniqueSlug(string $source, ?int $ignoreId = null): string
@@ -312,16 +362,19 @@ class SneakerController extends Controller
     }
 
     /**
-     * Đồng bộ biến thể Màu × Size × SKU × Giá riêng × Tồn kho của sản phẩm.
+     * Đồng bộ biến thể Màu × Size × Giá riêng × Tồn kho và tự động sinh mã SKU duy nhất.
      *
      * @param  array<int|string, mixed>  $rows
      */
     private function syncVariants(Sneaker $sneaker, array $rows): void
     {
         $existing = $sneaker->variants()->get()->keyBy('id');
+        $colors = Color::pluck('slug', 'id');
+        $sizes = Size::pluck('eu_size', 'id');
 
         $normalized = [];
         $keptIds = [];
+        $usedSkus = [];
 
         foreach ($rows as $row) {
             if (! is_array($row)) {
@@ -335,11 +388,19 @@ class SneakerController extends Controller
                 $id = null;
             }
 
+            $colorId = (int) $row['color_id'];
+            $sizeId = (int) $row['size_id'];
+            $colorSlug = (string) ($colors[$colorId] ?? 'clr');
+            $euSize = (string) ($sizes[$sizeId] ?? '00');
+
+            $sku = $this->generateUniqueVariantSku($sneaker, $colorSlug, $euSize, $usedSkus);
+            $usedSkus[$sku] = true;
+
             $normalized[] = [
                 'id' => $id,
-                'color_id' => (int) $row['color_id'],
-                'size_id' => (int) $row['size_id'],
-                'sku' => strtoupper(trim((string) $row['sku'])),
+                'color_id' => $colorId,
+                'size_id' => $sizeId,
+                'sku' => $sku,
                 'price_override' => ($row['price_override'] ?? null) !== null && $row['price_override'] !== ''
                     ? (int) $row['price_override']
                     : null,
@@ -408,16 +469,45 @@ class SneakerController extends Controller
     }
 
     /**
-     * Lưu các ảnh Gallery mới tải lên (nếu có).
-     *
-     * @param  array<int, string>  $uploadedPaths
+     * @param  array<string, bool>  $usedSkus
      */
-    private function storeGalleryImages(Sneaker $sneaker, SneakerRequest $request, array &$uploadedPaths): void
-    {
-        if (! $request->hasFile('gallery')) {
-            return;
+    private function generateUniqueVariantSku(
+        Sneaker $sneaker,
+        string $colorSlug,
+        string $euSize,
+        array $usedSkus
+    ): string {
+        $colorCode = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $colorSlug) ?: 'CLR', 0, 3));
+        $base = strtoupper("{$sneaker->style_code}-{$colorCode}-{$euSize}");
+        $sku = $base;
+        $counter = 2;
+
+        while (
+            isset($usedSkus[$sku]) ||
+            SneakerVariant::where('sku', $sku)
+                ->where('sneaker_id', '!=', $sneaker->id)
+                ->exists()
+        ) {
+            $sku = "{$base}-{$counter}";
+            $counter++;
         }
 
+        return $sku;
+    }
+
+    /**
+     * Lưu các ảnh Gallery mới tải lên (nếu có) và trả về danh sách đường dẫn đã lưu.
+     *
+     * @param  array<int, string>  $uploadedPaths
+     * @return list<string>
+     */
+    private function storeGalleryImages(Sneaker $sneaker, SneakerRequest $request, array &$uploadedPaths): array
+    {
+        if (! $request->hasFile('gallery')) {
+            return [];
+        }
+
+        $savedPaths = [];
         $nextOrder = ((int) $sneaker->images()->max('sort_order')) + 1;
         $colorId = $request->input('gallery_color_id');
         $caption = $request->input('gallery_caption');
@@ -425,6 +515,7 @@ class SneakerController extends Controller
         foreach ($request->file('gallery') as $file) {
             $path = $file->store('sneakers/gallery', 'public');
             $uploadedPaths[] = $path;
+            $savedPaths[] = $path;
 
             $sneaker->images()->create([
                 'color_id' => $colorId ?: null,
@@ -433,6 +524,8 @@ class SneakerController extends Controller
                 'sort_order' => $nextOrder++,
             ]);
         }
+
+        return $savedPaths;
     }
 
     /**

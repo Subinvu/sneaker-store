@@ -12,24 +12,9 @@
     <link href="{{ asset('css/sneakerhub.css') }}" rel="stylesheet">
 </head>
 <body class="bg-light min-vh-100 d-flex align-items-center justify-content-center p-3">
-    <div class="bg-white border rounded-4 p-4 p-md-5 text-center" style="max-width: 480px; width: 100%;">
-        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light border mb-3"
-             style="width: 64px; height: 64px;">
-            <i class="bi bi-shield-x fs-2 text-danger"></i>
-        </div>
-
-        <div class="sh-eyebrow mb-1">Lỗi 403 · Forbidden</div>
-        <h1 class="h4 fw-bold mb-2">Bạn không có quyền truy cập</h1>
-        <p class="text-muted small mb-4">
-            {{ $exception->getMessage() ?: 'Khu vực này chỉ dành cho tài khoản có phân quyền phù hợp.' }}
-        </p>
-
-        @auth
-            <div class="p-2 px-3 rounded-3 bg-light border small text-muted mb-4">
-                Đang đăng nhập: <strong class="text-dark">{{ auth()->user()->email }}</strong>
-                <span class="ms-1">(<x-status-badge :status="auth()->user()->role" />)</span>
-            </div>
-        @endauth
+    <div class="bg-white border rounded-4 p-4 p-md-5 text-center" style="max-width: 420px; width: 100%;">
+        <div class="display-3 fw-bold text-dark mb-2" style="letter-spacing: -0.04em;">403</div>
+        <h1 class="h5 fw-bold mb-4">Không có quyền truy cập</h1>
 
         <div class="d-flex justify-content-center gap-2 flex-wrap">
             <a href="{{ url('/') }}" class="btn btn-sh-primary">

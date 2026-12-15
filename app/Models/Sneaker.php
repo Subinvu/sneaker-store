@@ -91,15 +91,24 @@ class Sneaker extends Model
 
     public function getThumbUrlAttribute(): string
     {
-        if (! $this->thumbnail_path) {
+        $path = $this->thumbnail_path;
+
+        if (! $path) {
+            $firstImage = $this->relationLoaded('images')
+                ? $this->images->first()
+                : $this->images()->first();
+            $path = $firstImage?->image_path;
+        }
+
+        if (! $path) {
             return asset('images/no-sneaker.svg');
         }
 
-        if (str_starts_with($this->thumbnail_path, 'http://') || str_starts_with($this->thumbnail_path, 'https://')) {
-            return $this->thumbnail_path;
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
         }
 
-        return asset('storage/' . $this->thumbnail_path);
+        return asset('storage/' . $path);
     }
 
     public function getEffectivePriceAttribute(): int

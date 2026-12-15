@@ -113,7 +113,7 @@ class OrderService
                 'customer_phone' => $payload['customer_phone'],
                 'customer_email' => $payload['customer_email'] ?? $user->email,
                 'province' => $payload['province'],
-                'district' => $payload['district'],
+                'district' => $payload['district'] ?? null,
                 'ward' => $payload['ward'],
                 'address_detail' => $payload['address_detail'],
                 'subtotal' => $subtotal,

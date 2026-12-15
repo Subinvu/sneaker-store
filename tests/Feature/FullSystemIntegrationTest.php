@@ -77,13 +77,11 @@ class FullSystemIntegrationTest extends TestCase
         $category = Category::where('slug', 'retro-runner')->firstOrFail();
         $coupon = Coupon::where('code', 'E2E10')->firstOrFail();
 
-        // 2. [TV 2] Admin tạo Sneaker + Thumbnail + Biến thể tồn kho 6 đôi
+        // 2. [TV 2] Admin tạo Sneaker + Thumbnail + Biến thể tồn kho 6 đôi (toàn bộ mã tự sinh)
         $this->actingAs($admin)->post(route('admin.sneakers.store'), [
             'brand_id' => $brand->id,
             'category_id' => $category->id,
             'name' => 'New Balance 550 White Grey',
-            'slug' => '',
-            'style_code' => 'BB550WT1',
             'silhouette' => '550',
             'gender' => 'unisex',
             'fit_note' => 'true_to_size',
@@ -96,7 +94,6 @@ class FullSystemIntegrationTest extends TestCase
                 [
                     'color_id' => $color->id,
                     'size_id' => $size->id,
-                    'sku' => 'BB550WT1-TRA-42',
                     'price_override' => '',
                     'stock' => 6,
                     'is_active' => 1,
@@ -104,16 +101,18 @@ class FullSystemIntegrationTest extends TestCase
             ],
         ])->assertRedirect(route('admin.sneakers.index'));
 
-        $sneaker = Sneaker::where('style_code', 'BB550WT1')->firstOrFail();
-        $variant = SneakerVariant::where('sku', 'BB550WT1-TRA-42')->firstOrFail();
+        $sneaker = Sneaker::where('slug', 'new-balance-550-white-grey')->firstOrFail();
+        $variant = SneakerVariant::where('sneaker_id', $sneaker->id)->firstOrFail();
+        $this->assertMatchesRegularExpression('/^NB-\d{4}-\d{4}$/', $sneaker->style_code);
+        $this->assertSame("{$sneaker->style_code}-TRA-42", $variant->sku);
 
         // 3. [TV 4] Khách tìm thấy qua Live Search, PLP, mở PDP và thả tim Wishlist
-        $this->getJson(route('api.sneakers.search', ['q' => 'BB550WT1']))
+        $this->getJson(route('api.sneakers.search', ['q' => $sneaker->style_code]))
             ->assertOk()
             ->assertJsonFragment([
                 'name' => 'New Balance 550 White Grey',
                 'brand' => 'New Balance',
-                'style_code' => 'BB550WT1',
+                'style_code' => $sneaker->style_code,
             ]);
 
         $this->get(route('shop.products.index', ['brand' => 'new-balance', 'size' => $size->id]))
@@ -150,7 +149,6 @@ class FullSystemIntegrationTest extends TestCase
             'customer_phone' => '0909888777',
             'customer_email' => 'e2e@sneakerhub.vn',
             'province' => 'Thành phố Hồ Chí Minh',
-            'district' => 'Quận Tân Phú',
             'ward' => 'Phường Tây Thạnh',
             'address_detail' => '140 Lê Trọng Tấn',
             'payment_method' => 'cod',
@@ -205,6 +203,11 @@ class FullSystemIntegrationTest extends TestCase
             ->assertOk()
             ->assertSee($order->order_code)
             ->assertSee('New Balance 550 White Grey');
+        // 9. Kiểm tra trang đăng nhập có nút hiện/ẩn mật khẩu
+        auth()->logout();
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('data-toggle-password="password"', false);
     }
 
     public function test_mid_section_banner_syncs_between_admin_ajax_toggle_and_homepage(): void
