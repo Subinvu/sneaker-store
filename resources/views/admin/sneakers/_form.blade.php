@@ -99,7 +99,7 @@
                         <tr>
                             <th style="min-width: 155px;">Màu sắc <span class="text-danger">*</span></th>
                             <th style="min-width: 110px;">Kích cỡ <span class="text-danger">*</span></th>
-                            <th style="min-width: 185px;">Mã SKU <span class="text-danger">*</span></th>
+                            <th style="min-width: 185px;">Mã kho biến thể <span class="text-danger">*</span></th>
                             <th style="min-width: 125px;">Giá riêng</th>
                             <th style="min-width: 95px;">Tồn kho <span class="text-danger">*</span></th>
                             <th class="text-center" style="width: 72px;">Mở bán</th>
@@ -161,7 +161,7 @@
                                                placeholder="CW2288-111-TRA-42">
                                         <button type="button"
                                                 class="btn btn-outline-secondary btn-auto-sku"
-                                                title="Tự tạo mã SKU">
+                                                title="Tự tạo mã kho biến thể">
                                             <i class="bi bi-magic"></i>
                                         </button>
                                         @error("variants.{$idx}.sku")
@@ -175,6 +175,7 @@
                                            name="variants[{{ $idx }}][price_override]"
                                            value="{{ $row['price_override'] ?? '' }}"
                                            min="1000"
+                                           max="999999999"
                                            step="1000"
                                            class="form-control form-control-sm @error("variants.{$idx}.price_override") is-invalid @enderror"
                                            placeholder="Theo giá gốc">
@@ -188,6 +189,7 @@
                                            name="variants[{{ $idx }}][stock]"
                                            value="{{ $row['stock'] ?? 0 }}"
                                            min="0"
+                                           max="999999"
                                            class="form-control form-control-sm @error("variants.{$idx}.stock") is-invalid @enderror">
                                     @error("variants.{$idx}.stock")
                                         <div class="invalid-feedback">{{ $message }}</div>
@@ -364,6 +366,7 @@
                      :value="$sneaker->price !== null ? (int) $sneaker->price : ''"
                      :required="true"
                      min="1000"
+                     max="999999999"
                      step="1000"
                      placeholder="2990000" />
 
@@ -372,6 +375,7 @@
                      label="Giá khuyến mãi"
                      :value="$sneaker->sale_price !== null ? (int) $sneaker->sale_price : ''"
                      min="1000"
+                     max="999999999"
                      step="1000"
                      placeholder="Bỏ trống nếu không giảm" />
         </div>
@@ -455,6 +459,8 @@
             <x-input name="release_date"
                      type="date"
                      label="Ngày phát hành"
+                     min="1970-01-01"
+                     max="2050-12-31"
                      :value="$sneaker->release_date?->format('Y-m-d')" />
 
             <div class="mb-3">
@@ -530,7 +536,7 @@
                        placeholder="CW2288-111-TRA-42">
                 <button type="button"
                         class="btn btn-outline-secondary btn-auto-sku"
-                        title="Tự tạo mã SKU">
+                        title="Tự tạo mã kho biến thể">
                     <i class="bi bi-magic"></i>
                 </button>
             </div>
@@ -540,6 +546,7 @@
                    name="variants[__INDEX__][price_override]"
                    value=""
                    min="1000"
+                   max="999999999"
                    step="1000"
                    class="form-control form-control-sm"
                    placeholder="Theo giá gốc">
@@ -549,6 +556,7 @@
                    name="variants[__INDEX__][stock]"
                    value="10"
                    min="0"
+                   max="999999"
                    class="form-control form-control-sm">
         </td>
         <td class="text-center pt-2">

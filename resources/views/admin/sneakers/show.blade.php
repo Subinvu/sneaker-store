@@ -191,7 +191,7 @@
                         <th class="ps-3">#</th>
                         <th>Màu sắc</th>
                         <th>Kích cỡ</th>
-                        <th>Mã SKU</th>
+                        <th>Mã kho biến thể</th>
                         <th>Giá áp dụng</th>
                         <th class="text-center">Tồn kho</th>
                         <th class="text-end pe-3">Trạng thái</th>

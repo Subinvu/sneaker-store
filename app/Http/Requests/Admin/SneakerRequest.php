@@ -87,6 +87,7 @@ class SneakerRequest extends FormRequest
                 'required',
                 'string',
                 'max:50',
+                'regex:/^[A-Z0-9\-_\/. ]+$/',
                 Rule::unique('sneakers', 'style_code')->ignore($sneakerId),
             ],
             'silhouette' => ['nullable', 'string', 'max:100'],
@@ -94,8 +95,8 @@ class SneakerRequest extends FormRequest
             'fit_note' => ['required', Rule::in(['true_to_size', 'runs_small', 'runs_large'])],
             'upper_material' => ['nullable', 'string', 'max:100'],
             'price' => ['required', 'integer', 'min:1000', 'max:999999999'],
-            'sale_price' => ['nullable', 'integer', 'min:1000', 'lt:price'],
-            'release_date' => ['nullable', 'date'],
+            'sale_price' => ['nullable', 'integer', 'min:1000', 'max:999999999', 'lt:price'],
+            'release_date' => ['nullable', 'date', 'after_or_equal:1970-01-01', 'before_or_equal:2050-12-31'],
             'description' => ['nullable', 'string', 'max:5000'],
             'status' => ['required', Rule::in(['active', 'draft', 'out_of_stock'])],
             'is_featured' => ['boolean'],
@@ -110,7 +111,7 @@ class SneakerRequest extends FormRequest
             'variants.*.id' => ['nullable', 'integer'],
             'variants.*.color_id' => ['required', 'integer', 'exists:colors,id'],
             'variants.*.size_id' => ['required', 'integer', 'exists:sizes,id'],
-            'variants.*.sku' => ['required', 'string', 'max:64'],
+            'variants.*.sku' => ['required', 'string', 'max:64', 'regex:/^[A-Z0-9\-_.]+$/'],
             'variants.*.price_override' => ['nullable', 'integer', 'min:1000', 'max:999999999'],
             'variants.*.stock' => ['required', 'integer', 'min:0', 'max:999999'],
             'variants.*.is_active' => ['boolean'],
@@ -173,7 +174,7 @@ class SneakerRequest extends FormRequest
                         if (isset($seenSkus[$sku])) {
                             $validator->errors()->add(
                                 "variants.{$key}.sku",
-                                "Mã SKU \"{$sku}\" ở dòng #{$rowNumber} trùng với dòng #{$seenSkus[$sku]}."
+                                "Mã kho biến thể \"{$sku}\" ở dòng #{$rowNumber} trùng với dòng #{$seenSkus[$sku]}."
                             );
                         } else {
                             $seenSkus[$sku] = $rowNumber;
@@ -186,7 +187,7 @@ class SneakerRequest extends FormRequest
                             if ($duplicateInDb) {
                                 $validator->errors()->add(
                                     "variants.{$key}.sku",
-                                    "Mã SKU \"{$sku}\" ở dòng #{$rowNumber} đã tồn tại."
+                                    "Mã kho biến thể \"{$sku}\" ở dòng #{$rowNumber} đã tồn tại."
                                 );
                             }
                         }
@@ -219,20 +220,27 @@ class SneakerRequest extends FormRequest
             'slug.max' => 'Đường dẫn không được vượt quá :max ký tự.',
             'slug.regex' => 'Đường dẫn chỉ gồm chữ thường không dấu, số và dấu gạch ngang.',
             'style_code.max' => 'Mã sản phẩm không được vượt quá :max ký tự.',
+            'style_code.regex' => 'Mã sản phẩm chỉ gồm chữ cái không dấu, chữ số, dấu gạch ngang, gạch dưới, dấu chấm hoặc dấu gạch chéo.',
             'price.min' => 'Giá gốc tối thiểu là :min ₫.',
             'price.max' => 'Giá gốc không được vượt quá :max ₫.',
             'sale_price.min' => 'Giá khuyến mãi tối thiểu là :min ₫.',
+            'sale_price.max' => 'Giá khuyến mãi không được vượt quá :max ₫.',
             'sale_price.lt' => 'Giá khuyến mãi phải nhỏ hơn giá gốc.',
+            'release_date.after_or_equal' => 'Ngày phát hành phải từ 01/01/1970 trở đi.',
+            'release_date.before_or_equal' => 'Ngày phát hành không được vượt quá 31/12/2050.',
             'thumbnail.max' => 'Ảnh đại diện không được vượt quá 2MB.',
             'gallery.max' => 'Thư viện ảnh chỉ nhận tối đa :max ảnh mỗi lần tải lên.',
             'gallery.*.max' => 'Mỗi ảnh chi tiết không được vượt quá 2MB.',
             'variants.*.color_id.required' => 'Chọn màu sắc cho dòng biến thể.',
             'variants.*.size_id.required' => 'Chọn kích cỡ cho dòng biến thể.',
-            'variants.*.sku.required' => 'Nhập mã SKU cho dòng biến thể.',
-            'variants.*.sku.max' => 'Mã SKU biến thể không được vượt quá :max ký tự.',
+            'variants.*.sku.required' => 'Nhập mã kho biến thể cho dòng biến thể.',
+            'variants.*.sku.max' => 'Mã kho biến thể không được vượt quá :max ký tự.',
+            'variants.*.sku.regex' => 'Mã kho biến thể chỉ gồm chữ cái không dấu, chữ số, dấu gạch ngang, gạch dưới hoặc dấu chấm.',
             'variants.*.price_override.min' => 'Giá riêng biến thể tối thiểu là :min ₫.',
+            'variants.*.price_override.max' => 'Giá riêng biến thể không được vượt quá :max ₫.',
             'variants.*.stock.required' => 'Nhập tồn kho cho dòng biến thể.',
             'variants.*.stock.min' => 'Tồn kho biến thể không được nhỏ hơn 0.',
+            'variants.*.stock.max' => 'Tồn kho biến thể không được vượt quá :max.',
         ];
     }
 
@@ -265,7 +273,7 @@ class SneakerRequest extends FormRequest
             'variants' => 'Danh sách biến thể',
             'variants.*.color_id' => 'Màu sắc biến thể',
             'variants.*.size_id' => 'Kích cỡ biến thể',
-            'variants.*.sku' => 'Mã SKU biến thể',
+            'variants.*.sku' => 'Mã kho biến thể',
             'variants.*.price_override' => 'Giá riêng biến thể',
             'variants.*.stock' => 'Tồn kho biến thể',
             'variants.*.is_active' => 'Trạng thái biến thể',

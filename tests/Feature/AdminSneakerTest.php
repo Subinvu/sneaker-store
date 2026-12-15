@@ -191,7 +191,7 @@ class AdminSneakerTest extends TestCase
                 'price' => 'Giá gốc không được để trống.',
                 'variants.0.color_id' => 'Chọn màu sắc cho dòng biến thể.',
                 'variants.0.size_id' => 'Chọn kích cỡ cho dòng biến thể.',
-                'variants.0.sku' => 'Nhập mã SKU cho dòng biến thể.',
+                'variants.0.sku' => 'Nhập mã kho biến thể cho dòng biến thể.',
                 'variants.0.stock' => 'Nhập tồn kho cho dòng biến thể.',
             ]);
     }
@@ -742,5 +742,72 @@ class AdminSneakerTest extends TestCase
             ->get(route('admin.sneakers.index', ['trash' => 1, 'kw' => 'EDGE-001']))
             ->assertOk()
             ->assertSee('Nike Edge Case Runner');
+    }
+
+    // Range & format bounds: negative price/sale/stock/price_override, absurd release_date, invalid characters in style_code/sku
+    public function test_input_range_and_format_bounds_reject_illogical_values(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $color = Color::firstOrFail();
+        $size = Size::firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.sneakers.store'), [
+                'name' => 'Nike Range Check',
+                'style_code' => 'BAD@CODE#1',
+                'gender' => 'unisex',
+                'fit_note' => 'true_to_size',
+                'price' => -500000,
+                'sale_price' => -100000,
+                'release_date' => '1800-01-01',
+                'status' => 'active',
+                'variants' => [
+                    [
+                        'color_id' => $color->id,
+                        'size_id' => $size->id,
+                        'sku' => 'BAD SKU @!',
+                        'price_override' => -1000,
+                        'stock' => -5,
+                        'is_active' => '1',
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors([
+                'style_code',
+                'price',
+                'sale_price',
+                'release_date',
+                'variants.0.sku',
+                'variants.0.price_override',
+                'variants.0.stock',
+            ]);
+
+        // Also check upper bounds
+        $this->actingAs($this->admin)
+            ->post(route('admin.sneakers.store'), [
+                'name' => 'Nike Upper Bound Check',
+                'style_code' => 'UP-001',
+                'gender' => 'unisex',
+                'fit_note' => 'true_to_size',
+                'price' => 1000000000,
+                'release_date' => '2100-01-01',
+                'status' => 'active',
+                'variants' => [
+                    [
+                        'color_id' => $color->id,
+                        'size_id' => $size->id,
+                        'sku' => 'UP-001-TRA-40',
+                        'price_override' => 1000000000,
+                        'stock' => 1000000,
+                        'is_active' => '1',
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors([
+                'price',
+                'release_date',
+                'variants.0.price_override',
+                'variants.0.stock',
+            ]);
     }
 }
