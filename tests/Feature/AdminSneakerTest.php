@@ -45,13 +45,14 @@ class AdminSneakerTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.sneakers.index'))
             ->assertOk()
-            ->assertSee('Danh sách sản phẩm Sneaker')
+            ->assertSee('Danh sách sản phẩm')
             ->assertSee('Sản phẩm Sneaker');
 
         $this->actingAs($this->admin)
             ->get(route('admin.sneakers.create'))
             ->assertOk()
-            ->assertSee('Thêm sản phẩm Sneaker mới');
+            ->assertSee('Thêm sản phẩm mới')
+            ->assertDontSee('name="slug"', false);
 
         $this->actingAs($this->admin)
             ->get(route('admin.sneakers.show', $sneaker))
@@ -61,7 +62,8 @@ class AdminSneakerTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.sneakers.edit', $sneaker))
             ->assertOk()
-            ->assertSee('Chỉnh sửa: '.$sneaker->name);
+            ->assertSee($sneaker->name)
+            ->assertDontSee('name="slug"', false);
     }
 
     // TC02: Access control for guest, customer, and inactive admin
@@ -191,9 +193,9 @@ class AdminSneakerTest extends TestCase
             ->assertSessionHasErrors([
                 'name' => 'Tên sản phẩm không được để trống.',
                 'price' => 'Giá gốc không được để trống.',
-                'variants.0.color_id' => 'Vui lòng chọn Màu sắc cho từng dòng biến thể.',
-                'variants.0.size_id' => 'Vui lòng chọn Size cho từng dòng biến thể.',
-                'variants.0.stock' => 'Vui lòng nhập số lượng tồn kho cho từng dòng biến thể.',
+                'variants.0.color_id' => 'Chọn màu sắc cho dòng biến thể.',
+                'variants.0.size_id' => 'Chọn kích cỡ cho dòng biến thể.',
+                'variants.0.stock' => 'Nhập tồn kho cho dòng biến thể.',
             ]);
     }
 
@@ -233,7 +235,7 @@ class AdminSneakerTest extends TestCase
                 ]);
 
             $response->assertSessionHasErrors([
-                'sale_price' => 'Giá khuyến mãi phải nhỏ hơn Giá gốc.',
+                'sale_price' => 'Giá khuyến mãi phải nhỏ hơn giá gốc.',
             ]);
         }
     }
@@ -425,9 +427,9 @@ class AdminSneakerTest extends TestCase
             ->assertOk()
             ->assertSee($sneaker->name)
             ->assertSee($sneaker->style_code)
-            ->assertSee($sneaker->slug)
             ->assertSee($firstVariant->sku)
-            ->assertSee('Danh sách biến thể');
+            ->assertSee('Danh sách biến thể')
+            ->assertSee('Mã kho biến thể');
     }
 
     // TC14: Update keeping own style_code/slug/sku + edit/add/delete/swap variants
@@ -710,5 +712,93 @@ class AdminSneakerTest extends TestCase
             ->get(route('admin.sneakers.index', ['trash' => 1, 'kw' => 'EDGE-001']))
             ->assertOk()
             ->assertSee('Nike Edge Case Runner');
+    }
+
+    // Range bounds & slug preservation: negative/excessive price, sale_price, price_override, stock, absurd release_date
+    public function test_input_range_bounds_reject_illogical_values_and_update_preserves_slug_when_name_unchanged(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $color = Color::firstOrFail();
+        $size = Size::firstOrFail();
+
+        // Lower bounds (negative values & absurd past release date)
+        $this->actingAs($this->admin)
+            ->post(route('admin.sneakers.store'), [
+                'name' => 'Nike Range Check',
+                'gender' => 'unisex',
+                'fit_note' => 'true_to_size',
+                'price' => -500000,
+                'sale_price' => -100000,
+                'release_date' => '1800-01-01',
+                'status' => 'active',
+                'variants' => [
+                    [
+                        'color_id' => $color->id,
+                        'size_id' => $size->id,
+                        'price_override' => -1000,
+                        'stock' => -5,
+                        'is_active' => '1',
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors([
+                'price',
+                'sale_price',
+                'release_date',
+                'variants.0.price_override',
+                'variants.0.stock',
+            ]);
+
+        // Upper bounds (exceeding 999,999,999 VND, 999,999 stock, and 2050-12-31 release date)
+        $this->actingAs($this->admin)
+            ->post(route('admin.sneakers.store'), [
+                'name' => 'Nike Upper Bound Check',
+                'gender' => 'unisex',
+                'fit_note' => 'true_to_size',
+                'price' => 1000000000,
+                'sale_price' => 1000000000,
+                'release_date' => '2100-01-01',
+                'status' => 'active',
+                'variants' => [
+                    [
+                        'color_id' => $color->id,
+                        'size_id' => $size->id,
+                        'price_override' => 1000000000,
+                        'stock' => 1000000,
+                        'is_active' => '1',
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors([
+                'price',
+                'sale_price',
+                'release_date',
+                'variants.0.price_override',
+                'variants.0.stock',
+            ]);
+
+        // Updating without changing product name preserves existing slug
+        $sneaker = Sneaker::factory()->create([
+            'name' => 'Nike Air Force 1 Classic',
+            'slug' => 'custom-preserved-af1-slug',
+            'price' => 2800000,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.sneakers.update', $sneaker), [
+                'brand_id' => $sneaker->brand_id,
+                'category_id' => $sneaker->category_id,
+                'name' => 'Nike Air Force 1 Classic',
+                'gender' => 'unisex',
+                'fit_note' => 'true_to_size',
+                'price' => 2900000,
+                'release_date' => '2026-06-15',
+                'status' => 'active',
+            ])
+            ->assertRedirect(route('admin.sneakers.index'))
+            ->assertSessionHas('ok');
+
+        $this->assertSame('custom-preserved-af1-slug', $sneaker->fresh()->slug);
     }
 }

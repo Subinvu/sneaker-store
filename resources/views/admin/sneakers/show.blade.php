@@ -1,11 +1,11 @@
 @extends('admin.layouts.main')
 
-@section('title', $sneaker->name . ' — Chi tiết Sneaker')
-@section('page_title', 'Chi tiết sản phẩm Sneaker')
+@section('title', $sneaker->name . ' | SneakerHub')
+@section('page_title', 'Chi tiết sản phẩm')
 
 @section('breadcrumb')
     <li class="breadcrumb-item">
-        <a href="{{ route('admin.sneakers.index') }}" class="text-muted">Sản phẩm Sneaker</a>
+        <a href="{{ route('admin.sneakers.index') }}" class="text-muted">Sản phẩm</a>
     </li>
     <li class="breadcrumb-item active">{{ $sneaker->style_code }}</li>
 @endsection
@@ -19,9 +19,9 @@
             'kids' => 'Trẻ em',
         ];
         $fitLabels = [
-            'true_to_size' => 'Chuẩn size (True to size)',
-            'runs_small' => 'Form ôm / nhỏ (Nên tăng 0.5 size)',
-            'runs_large' => 'Form rộng (Nên lùi 0.5 size)',
+            'true_to_size' => 'Chuẩn cỡ',
+            'runs_small' => 'Form ôm, nên tăng 0.5 cỡ',
+            'runs_large' => 'Form rộng, nên lùi 0.5 cỡ',
         ];
     @endphp
 
@@ -35,8 +35,7 @@
                 @endif
             </div>
             <div class="text-muted small">
-                Style Code: <span class="font-monospace text-dark fw-medium">{{ $sneaker->style_code }}</span>
-                · Slug: <span class="font-monospace">{{ $sneaker->slug }}</span>
+                Mã sản phẩm: <span class="font-monospace text-dark fw-medium">{{ $sneaker->style_code }}</span>
             </div>
         </div>
 
@@ -72,7 +71,7 @@
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="sh-eyebrow">Thư viện ảnh Gallery ({{ $sneaker->images->count() }})</span>
+                    <span class="sh-eyebrow">Thư viện ảnh ({{ $sneaker->images->count() }})</span>
                     <a href="{{ route('admin.sneakers.edit', $sneaker) }}#gallery-section" class="small text-muted text-decoration-underline">
                         Quản lý ảnh
                     </a>
@@ -104,7 +103,7 @@
                     </div>
                 @else
                     <div class="text-muted small py-3 text-center border rounded-2 bg-light">
-                        Chưa có ảnh Gallery bổ sung.
+                        Chưa có ảnh chi tiết.
                     </div>
                 @endif
             </div>
@@ -117,7 +116,7 @@
 
                 <div class="row g-3 mb-3 pb-3 border-bottom">
                     <div class="col-sm-6">
-                        <div class="small text-muted">Giá bán hiện tại</div>
+                        <div class="small text-muted">Giá bán</div>
                         <div class="d-flex align-items-baseline gap-2 mt-1">
                             <span class="h4 fw-bold mb-0 sh-price">
                                 {{ number_format($sneaker->effective_price, 0, ',', '.') }} ₫
@@ -132,7 +131,7 @@
                     </div>
 
                     <div class="col-sm-6">
-                        <div class="small text-muted">Tổng tồn kho hiện có</div>
+                        <div class="small text-muted">Tổng tồn kho</div>
                         <div class="h4 fw-bold mb-0 mt-1 {{ $totalStock === 0 ? 'text-danger' : '' }}">
                             {{ number_format($totalStock) }} đôi
                             <span class="small fw-normal text-muted">({{ $sneaker->variants->count() }} biến thể)</span>
@@ -142,25 +141,28 @@
 
                 <dl class="row mb-0 small g-2">
                     <dt class="col-sm-4 text-muted fw-medium">Thương hiệu</dt>
-                    <dd class="col-sm-8 mb-1">{{ $sneaker->brand->name ?? '—' }}</dd>
+                    <dd class="col-sm-8 mb-1">{{ $sneaker->brand->name ?? '-' }}</dd>
 
                     <dt class="col-sm-4 text-muted fw-medium">Danh mục</dt>
-                    <dd class="col-sm-8 mb-1">{{ $sneaker->category->name ?? '—' }}</dd>
+                    <dd class="col-sm-8 mb-1">{{ $sneaker->category->name ?? '-' }}</dd>
 
-                    <dt class="col-sm-4 text-muted fw-medium">Dòng giày (Silhouette)</dt>
-                    <dd class="col-sm-8 mb-1">{{ $sneaker->silhouette ?? '—' }}</dd>
+                    <dt class="col-sm-4 text-muted fw-medium">Mã sản phẩm</dt>
+                    <dd class="col-sm-8 mb-1 font-monospace">{{ $sneaker->style_code }}</dd>
+
+                    <dt class="col-sm-4 text-muted fw-medium">Dòng giày</dt>
+                    <dd class="col-sm-8 mb-1">{{ $sneaker->silhouette ?? '-' }}</dd>
 
                     <dt class="col-sm-4 text-muted fw-medium">Giới tính</dt>
                     <dd class="col-sm-8 mb-1">{{ $genderLabels[$sneaker->gender] ?? $sneaker->gender }}</dd>
 
-                    <dt class="col-sm-4 text-muted fw-medium">Tư vấn form giày</dt>
+                    <dt class="col-sm-4 text-muted fw-medium">Form giày</dt>
                     <dd class="col-sm-8 mb-1">{{ $fitLabels[$sneaker->fit_note] ?? $sneaker->fit_note }}</dd>
 
                     <dt class="col-sm-4 text-muted fw-medium">Chất liệu thân giày</dt>
-                    <dd class="col-sm-8 mb-1">{{ $sneaker->upper_material ?? '—' }}</dd>
+                    <dd class="col-sm-8 mb-1">{{ $sneaker->upper_material ?? '-' }}</dd>
 
                     <dt class="col-sm-4 text-muted fw-medium">Ngày phát hành</dt>
-                    <dd class="col-sm-8 mb-1">{{ $sneaker->release_date?->format('d/m/Y') ?? '—' }}</dd>
+                    <dd class="col-sm-8 mb-1">{{ $sneaker->release_date?->format('d/m/Y') ?? '-' }}</dd>
 
                     <dt class="col-sm-4 text-muted fw-medium">Cập nhật lần cuối</dt>
                     <dd class="col-sm-8 mb-1">{{ $sneaker->updated_at?->format('d/m/Y H:i') }}</dd>
@@ -168,7 +170,7 @@
 
                 @if($sneaker->description)
                     <div class="mt-3 pt-3 border-top">
-                        <div class="small text-muted fw-medium mb-1">Mô tả sản phẩm</div>
+                        <div class="small text-muted fw-medium mb-1">Mô tả</div>
                         <p class="mb-0 small text-dark" style="white-space: pre-line;">{{ $sneaker->description }}</p>
                     </div>
                 @endif
@@ -176,15 +178,11 @@
         </div>
     </div>
 
-    {{-- Bảng danh sách Biến thể Màu × Size × SKU × Tồn kho --}}
     <div class="admin-card overflow-hidden mt-2">
         <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center">
-            <div>
-                <h2 class="h6 fw-bold mb-0">Danh sách biến thể (Màu × Size × SKU)</h2>
-                <div class="small text-muted">Tồn kho thực tế được theo dõi theo từng mã SKU biến thể.</div>
-            </div>
+            <h2 class="h6 fw-bold mb-0">Danh sách biến thể</h2>
             <a href="{{ route('admin.sneakers.edit', $sneaker) }}#variants-section" class="btn btn-sm btn-sh-outline">
-                <i class="bi bi-sliders me-1"></i> Chỉnh sửa biến thể
+                <i class="bi bi-sliders me-1"></i> Sửa biến thể
             </a>
         </div>
 
@@ -194,9 +192,9 @@
                     <tr>
                         <th class="ps-3">#</th>
                         <th>Màu sắc</th>
-                        <th>Size (EU)</th>
-                        <th>Mã SKU</th>
-                        <th>Giá bán áp dụng</th>
+                        <th>Kích cỡ</th>
+                        <th>Mã kho biến thể</th>
+                        <th>Giá áp dụng</th>
                         <th class="text-center">Tồn kho</th>
                         <th class="text-end pe-3">Trạng thái</th>
                     </tr>
@@ -208,9 +206,9 @@
                             <td>
                                 <span class="sh-swatch-dot me-1 align-middle"
                                       style="background-color: {{ $variant->color->hex_code ?? '#d1d5db' }};"></span>
-                                <span>{{ $variant->color->name ?? '—' }}</span>
+                                <span>{{ $variant->color->name ?? '-' }}</span>
                             </td>
-                            <td class="fw-medium">EU {{ $variant->size->eu_size ?? '—' }}</td>
+                            <td class="fw-medium">EU {{ $variant->size->eu_size ?? '-' }}</td>
                             <td class="font-monospace small">{{ $variant->sku }}</td>
                             <td class="sh-price">
                                 {{ number_format($variant->final_price, 0, ',', '.') }} ₫
@@ -238,7 +236,7 @@
                     @empty
                         <tr>
                             <td colspan="7" class="text-center py-4 text-muted small">
-                                Sản phẩm này chưa có biến thể Màu/Size nào. Hãy bấm <strong>Chỉnh sửa biến thể</strong> để bổ sung.
+                                Chưa có biến thể nào.
                             </td>
                         </tr>
                     @endforelse

@@ -1,11 +1,11 @@
 @extends('admin.layouts.main')
 
-@section('title', 'Chỉnh sửa ' . $sneaker->name . ' — SneakerHub Admin')
-@section('page_title', 'Chỉnh sửa sản phẩm Sneaker')
+@section('title', 'Sửa ' . $sneaker->name . ' | SneakerHub')
+@section('page_title', 'Chỉnh sửa sản phẩm')
 
 @section('breadcrumb')
     <li class="breadcrumb-item">
-        <a href="{{ route('admin.sneakers.index') }}" class="text-muted">Sản phẩm Sneaker</a>
+        <a href="{{ route('admin.sneakers.index') }}" class="text-muted">Sản phẩm</a>
     </li>
     <li class="breadcrumb-item">
         <a href="{{ route('admin.sneakers.show', $sneaker) }}" class="text-muted">{{ $sneaker->style_code }}</a>
@@ -16,11 +16,10 @@
 @section('content')
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
-            <h1 class="h4 fw-bold mb-1">Chỉnh sửa: {{ $sneaker->name }}</h1>
-            <p class="text-muted small mb-0">
-                Style Code: <span class="font-monospace text-dark">{{ $sneaker->style_code }}</span>
-                · Slug hiện tại: <span class="font-monospace">{{ $sneaker->slug }}</span>
-            </p>
+            <h1 class="h4 fw-bold mb-1">{{ $sneaker->name }}</h1>
+            <div class="text-muted small">
+                Mã sản phẩm: <span class="font-monospace text-dark">{{ $sneaker->style_code }}</span>
+            </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('admin.sneakers.show', $sneaker) }}" class="btn btn-sm btn-sh-outline">
@@ -41,7 +40,7 @@
         @include('admin.sneakers._form')
     </form>
 
-    {{-- Form ẩn tách biệt để xóa lẻ ảnh Gallery (tránh lồng thẻ <form>) --}}
+    {{-- Form ẩn tách biệt để xóa lẻ ảnh chi tiết (tránh lồng thẻ form) --}}
     <form id="delete-gallery-image-form" method="POST" class="d-none">
         @csrf
         @method('DELETE')

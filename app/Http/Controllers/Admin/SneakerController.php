@@ -125,7 +125,7 @@ class SneakerController extends Controller
 
         return redirect()
             ->route('admin.sneakers.index')
-            ->with('ok', "Đã thêm mới sản phẩm \"{$sneaker->name}\" (Mã: {$sneaker->style_code}) thành công.");
+            ->with('ok', "Đã thêm sản phẩm \"{$sneaker->name}\" (Mã: {$sneaker->style_code}).");
     }
 
     public function show(Sneaker $sneaker): View
@@ -162,7 +162,9 @@ class SneakerController extends Controller
     public function update(SneakerRequest $request, Sneaker $sneaker): RedirectResponse
     {
         $data = $this->extractSneakerData($request);
-        $data['slug'] = $this->makeUniqueSlug($data['name'], $sneaker->id);
+        $data['slug'] = $data['name'] !== $sneaker->name
+            ? $this->makeUniqueSlug($data['name'], $sneaker->id)
+            : $sneaker->slug;
 
         $wasOutOfStock = $sneaker->status === 'out_of_stock';
         $prevActiveStock = (int) $sneaker->variants()->where('is_active', true)->sum('stock');
@@ -213,7 +215,7 @@ class SneakerController extends Controller
 
         return redirect()
             ->route('admin.sneakers.index')
-            ->with('ok', "Đã cập nhật sản phẩm \"{$sneaker->name}\" thành công.");
+            ->with('ok', "Đã cập nhật sản phẩm \"{$sneaker->name}\".");
     }
 
     public function destroy(Sneaker $sneaker): RedirectResponse
@@ -234,7 +236,7 @@ class SneakerController extends Controller
 
         return redirect()
             ->route('admin.sneakers.index', ['trash' => 1])
-            ->with('ok', "Đã khôi phục sản phẩm \"{$sneaker->name}\" thành công.");
+            ->with('ok', "Đã khôi phục sản phẩm \"{$sneaker->name}\".");
     }
 
     public function forceDelete(int $id): RedirectResponse
@@ -256,7 +258,7 @@ class SneakerController extends Controller
 
         return redirect()
             ->route('admin.sneakers.index', ['trash' => 1])
-            ->with('ok', "Đã xóa vĩnh viễn sản phẩm \"{$name}\" và dọn sạch tệp ảnh liên quan.");
+            ->with('ok', "Đã xóa vĩnh viễn sản phẩm \"{$name}\".");
     }
 
     public function destroyImage(Sneaker $sneaker, SneakerImage $image): RedirectResponse
@@ -275,7 +277,7 @@ class SneakerController extends Controller
 
         return redirect()
             ->route('admin.sneakers.edit', $sneaker)
-            ->with('ok', 'Đã xóa ảnh khỏi thư viện Gallery.');
+            ->with('ok', 'Đã xóa ảnh khỏi thư viện.');
     }
 
     /**
