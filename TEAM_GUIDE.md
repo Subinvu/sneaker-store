@@ -8,16 +8,16 @@
 
 ## 1. Công nghệ & Mục tiêu Barem điểm (10.0đ)
 
-- **Stack kỹ thuật**: PHP `8.3` · Laravel `12.75` · MySQL `8.4` (Laragon) · Eloquent ORM · Blade Template · Bootstrap `5.3` + Bootstrap Icons · Laravel Breeze · JavaScript Fetch API (AJAX) · API Hành chính Việt Nam.
+- **Stack kỹ thuật**: PHP `8.3` · Laravel `12.75` · MySQL `8.4` (Laragon) · Eloquent ORM · Blade Template · Bootstrap `5.3` + Bootstrap Icons · Chart.js `4.4` · Laravel Breeze · JavaScript Fetch API (AJAX) · API Hành chính Việt Nam v2.
 - **Ánh xạ Barem điểm**:
 
 | # | Tiêu chí Barem | Điểm | Cách dự án SneakerHub đáp ứng | TV phụ trách chính |
 | :- | :--- | :-: | :--- | :--- |
 | 1 | **Hoàn thiện chức năng chính** | **4.0** | CRUD đầy đủ trên nhiều bảng quan hệ (`brands`, `categories`, `sneakers`, `variants`, `banners`, `coupons`, `orders`); Đăng nhập/Đăng xuất & Phân quyền `admin`/`customer`; Tìm kiếm đa tiêu chí & Phân trang giữ bộ lọc; Validation `FormRequest` tiếng Việt + Custom Rule. | Cả 5 TV |
-| 2 | **Áp dụng công nghệ Laravel** | **2.5** | Eloquent ORM đúng chuẩn (1–N, N–N pivot `wishlists`, `SoftDeletes`, Eager Loading); 14 Migrations + 4 Factories + 5 Seeders dữ liệu thật offline; Tổ chức gọn Controller (`Admin/` & `Shop/`), Middleware `CheckRole` (`bootstrap/app.php`), Policy, Blade Components. | TV 1 (nền) + cả nhóm |
+| 2 | **Áp dụng công nghệ Laravel** | **2.5** | Eloquent ORM đúng chuẩn (1–N, N–N pivot `wishlists`, `SoftDeletes`, Eager Loading); 15 Migrations nghiệp vụ (18 tổng cộng) + 4 Factories + 5 Seeders dữ liệu thật offline (24 mẫu / 8 hãng); Tổ chức gọn Controller (`Admin/` & `Shop/`), Services (`CartService`, `OrderService`), Middleware `CheckRole` & `EnsureUserIsActive` (`bootstrap/app.php`), Policy, Blade Components. | TV 1 (nền) + cả nhóm |
 | 3 | **Thiết kế & Trải nghiệm UX/UI** | **1.5** | Hệ thống giao diện **Monochrome tối giản** (Trắng `#FFF` – Xám nhạt `#F5F5F5` – Đen than `#111`) lấy cảm hứng Nike/Adidas/Kith/Ananas, Bootstrap 5.3 Responsive (Mobile 2 cột, Offcanvas Filter/Sidebar). | TV 1 (hệ thiết kế) + TV 2, 3, 4, 5 |
 | 4 | **Báo cáo & Thuyết trình** | **1.0** | File báo cáo đủ Mô tả đề tài, Khảo sát, ERD 14 bảng, UML Use Case, ảnh chụp Desktop + Mobile, trả lời vấn đáp tốt. | Cả 5 TV |
-| 5 | **Sáng tạo & Mở rộng** | **1.0** | Làm đủ cả 4 hạng mục: **Upload ảnh + Gallery** (0.5đ), **AJAX Fetch API** (0.5đ), **API Hành chính VN + VietQR** (0.5đ), **Tối ưu hóa** Eager Loading / SQL Aggregates / `Cache::remember` / `DB::transaction` / `throttle` (0.5đ). | TV 2, 3, 4, 5 |
+| 5 | **Sáng tạo & Mở rộng** | **1.0** | Làm đủ cả 4 hạng mục: **Upload ảnh + Gallery** (0.5đ), **AJAX Fetch API** (0.5đ), **API Hành chính VN v2 (34 Tỉnh/TP 2 cấp + snapshot dự phòng)** (0.5đ), **Tối ưu hóa** Eager Loading / SQL Aggregates / `Cache` 7 ngày / `DB::transaction` + `lockForUpdate()` / `throttle` (0.5đ). | TV 2, 3, 4, 5 |
 
 ---
 
@@ -55,10 +55,10 @@ Mỗi thành viên sau khi lấy mã nguồn thư mục `sneaker-store/` về m�
    php artisan storage:link
    npm install && npm run build
    ```
-   > **Ảnh mẫu offline**: Toàn bộ 18 ảnh mẫu trong `storage/app/public/banners/` và `storage/app/public/sneakers/` đã được đẩy sẵn lên Git — chỉ cần chạy đúng lệnh `php artisan storage:link` ở trên là web hiển thị đầy đủ hình ảnh không cần mạng.
+   > **Ảnh mẫu offline**: Toàn bộ 28 ảnh mẫu (24 mẫu giày chính hãng + 4 banner) trong `storage/app/public/banners/` và `storage/app/public/sneakers/` đã được đẩy sẵn lên Git — chỉ cần chạy đúng lệnh `php artisan storage:link` ở trên là web hiển thị đầy đủ hình ảnh không cần mạng.
 6. Chạy web & kiểm thử:
    ```powershell
-   php artisan test      # Phải pass 100% (chạy trên SQLite :memory:, không xóa MySQL)
+   php artisan test      # 88/88 tests pass 100% (chạy trên SQLite :memory:, không xóa MySQL)
    php artisan serve     # Mở http://127.0.0.1:8000
    ```
 
@@ -70,7 +70,7 @@ Mỗi thành viên sau khi lấy mã nguồn thư mục `sneaker-store/` về m�
 
 ---
 
-## 3. Kiến trúc hệ thống hiện tại (Đã dựng sẵn — Không viết lại)
+## 3. Kiến trúc hệ thống hiện tại (Đã hoàn thiện & tích hợp toàn bộ 5 thành viên)
 
 ### 3.1. Cấu trúc thư mục chuẩn
 ```text
@@ -78,16 +78,18 @@ sneaker-store/
 ├── app/
 │   ├── Http/
 │   │   ├── Controllers/
-│   │   │   ├── Admin/                 # Controller riêng cho Quản trị (/admin/*)
-│   │   │   │   └── DashboardController.php     [ĐÃ XONG]
-│   │   │   ├── Shop/                  # Controller riêng cho Khách hàng
-│   │   │   │   └── HomeController.php          [ĐÃ XONG]
+│   │   │   ├── Admin/                 # 9 Controllers Quản trị (/admin/*) [ĐÃ XONG]
+│   │   │   │   └── Dashboard, Sneaker, Brand, Category, Banner, Coupon, Order, User, Review
+│   │   │   ├── Shop/                  # 8 Controllers Storefront [ĐÃ XONG]
+│   │   │   │   └── Home, Product, Wishlist, Review, Cart, Checkout, LocationApi, AccountOrder
+│   │   │   ├── ProfileController.php  # Hồ sơ cá nhân + chặn tự xóa Admin / đơn chưa xong [ĐÃ XONG]
 │   │   │   └── Auth/                  # Laravel Breeze [ĐÃ XONG]
 │   │   ├── Middleware/
-│   │   │   └── CheckRole.php          # Alias 'role' trong bootstrap/app.php [ĐÃ XONG]
+│   │   │   ├── CheckRole.php          # Alias 'role' trong bootstrap/app.php [ĐÃ XONG]
+│   │   │   └── EnsureUserIsActive.php # Alias 'active': tự đăng xuất ngay user bị khóa [ĐÃ XONG]
 │   │   └── Requests/
-│   │       ├── Admin/                 # [TV 2, TV 3, TV 5 tạo FormRequest tại đây]
-│   │       └── Shop/                  # [TV 4, TV 5 tạo FormRequest tại đây]
+│   │       ├── Admin/                 # Banner, Brand, Category, Coupon, OrderUpdate, Sneaker [ĐÃ XONG]
+│   │       └── Shop/                  # Checkout, Review [ĐÃ XONG]
 │   ├── Models/                        # ĐỦ 13 MODELS [ĐÃ XONG]
 │   │   ├── User.php, Brand.php, Category.php, Color.php, Size.php
 │   │   ├── Sneaker.php (SoftDeletes), SneakerVariant.php, SneakerImage.php
@@ -96,41 +98,45 @@ sneaker-store/
 │   │   └── OrderPolicy.php            # Quyền xem/hủy đơn của chính khách [ĐÃ XONG]
 │   ├── Providers/
 │   │   └── AppServiceProvider.php     # Paginator::useBootstrapFive() + Gate access-admin [ĐÃ XONG]
-│   └── Rules/                         # [TV 2 tạo Custom ValidationRule tại đây]
+│   ├── Rules/
+│   │   └── NoForbiddenWords.php       # Custom ValidationRule chống từ khóa cấm [ĐÃ XONG]
+│   └── Services/
+│       ├── CartService.php            # Đồng bộ giỏ hàng, tồn kho & coupon [ĐÃ XONG]
+│       └── OrderService.php           # Đặt hàng nguyên tử, hủy hoàn kho/coupon & State Machine [ĐÃ XONG]
 ├── bootstrap/
-│   └── app.php                        # Đăng ký middleware alias 'role' [ĐÃ XONG]
+│   └── app.php                        # Đăng ký middleware alias 'role' & 'active' [ĐÃ XONG]
 ├── database/
-│   ├── migrations/                    # ĐỦ 14 MIGRATIONS NGHIỆP VỤ (000001 -> 000014) [ĐÃ XONG]
+│   ├── data/vn-locations-v2.json      # Dữ liệu 34 Tỉnh/TP -> Phường/Xã dự phòng offline [ĐÃ XONG]
+│   ├── migrations/                    # 15 migrations nghiệp vụ (000001 -> 000015) + 3 bảng nền [ĐÃ XONG]
 │   ├── factories/                     # UserFactory, BrandFactory, CategoryFactory, SneakerFactory [ĐÃ XONG]
-│   └── seeders/                       # User, Catalog, Sneaker, OrderAndReview, DatabaseSeeder [ĐÃ XONG]
+│   └── seeders/                       # User, Catalog, Sneaker (24 mẫu), OrderAndReview, DatabaseSeeder [ĐÃ XONG]
+├── lang/vi/                           # auth.php, passwords.php, validation.php [ĐÃ XONG]
 ├── public/
 │   ├── css/
 │   │   ├── sneakerhub.css             # Design System Monochrome bo nhẹ 8-10px [ĐÃ XONG]
 │   │   └── admin.css                  # CSS Admin Panel [ĐÃ XONG]
+│   ├── js/
+│   │   ├── shop-interactions.js       # Live search, Wishlist AJAX, Toast, Hiện/ẩn mật khẩu [ĐÃ XONG]
+│   │   └── pdp.js                     # Gallery theo màu, lưới Size, giới hạn SL, Add to cart [ĐÃ XONG]
 │   ├── images/no-sneaker.svg          # Ảnh dự phòng [ĐÃ XONG]
-│   └── storage -> storage/app/public  # Symlink [ĐÃ XONG]
+│   └── storage -> storage/app/public  # Symlink (28 ảnh offline) [ĐÃ XONG]
 ├── resources/views/
-│   ├── admin/
-│   │   ├── layouts/main.blade.php     # Layout Admin chuẩn [ĐÃ XONG]
-│   │   ├── partials/{_sidebar,_topbar,_breadcrumb,_flash}.blade.php [ĐÃ XONG]
-│   │   └── dashboard/index.blade.php  # Dashboard SQL Aggregates [ĐÃ XONG]
-│   ├── shop/
-│   │   ├── layouts/app.blade.php      # Layout Storefront chuẩn [ĐÃ XONG]
-│   │   ├── partials/{_navbar,_footer,_flash}.blade.php [ĐÃ XONG]
-│   │   └── home.blade.php             # Trang chủ dữ liệu động [ĐÃ XONG]
+│   ├── admin/                         # Layouts, Partials, Dashboard & 7 phân hệ quản trị [ĐÃ XONG]
+│   ├── shop/                          # Layouts, Partials, Home, Products, Wishlist, Cart, Checkout, Orders [ĐÃ XONG]
+│   ├── auth/ & profile/ & errors/     # Monochrome Auth, Profile, 403.blade.php, 404.blade.php [ĐÃ XONG]
 │   └── components/                    # <x-alert>, <x-input>, <x-status-badge>, <x-sneaker-card> [ĐÃ XONG]
-├── routes/web.php                     # Đã phân 3 khu vực + slot comment [TV 2..5] [ĐÃ XONG]
-└── tests/Feature/AdminAccessTest.php  # 31/31 tests PASSED [ĐÃ XONG]
+├── routes/web.php                     # Đã tích hợp đầy đủ 5 phân hệ [ĐÃ XONG]
+└── tests/Feature/                     # 88/88 tests PASSED (746 assertions) [ĐÃ XONG]
 ```
 
 ### 3.2. Vòng đời Request An toàn (Laravel 12)
 ```text
 Client Request
   → Route (web.php, regex constraints)
-  → Middleware: throttle (429) → auth (302/401) → role:admin (403)
+  → Middleware: throttle (429) → auth (302/401) → active (đẩy user bị khóa) → role:admin (403)
   → FormRequest Validation (422 + old() + @error tiếng Việt)
   → Policy Ownership (403 - OrderPolicy)
-  → Controller (Slim Controller)
+  → Controller (Slim Controller) → Service (CartService / OrderService)
   → Eloquent ORM / DB::transaction (MySQL)
   → Blade View (escaped {{ }}) hoặc JSON Response (AJAX)
 ```
@@ -267,9 +273,10 @@ stateDiagram-v2
 - **Quy tắc chuyển trạng thái bắt buộc (Admin & Khách)**:
   - **Khách hàng** chỉ được hủy đơn khi `order_status === 'pending'` (kiểm soát bằng `OrderPolicy::cancel`).
   - **Admin** chỉ được chuyển tiến theo luồng hợp lệ: `pending → confirmed → shipping → completed`, hoặc hủy (`cancelled`) khi đơn còn ở `pending` / `confirmed`. **Cấm** chuyển ngược từ `completed` hoặc `cancelled` về trạng thái trước đó, và **cấm** hủy khi đã `shipping` / `completed`.
-- **Đồng bộ `payment_status`**:
-  - Đơn `payment_method === 'cod'` khi chuyển sang `order_status = 'completed'` → tự động cập nhật `payment_status = 'paid'`.
-  - Đơn đã có `payment_status === 'paid'` (vd chuyển khoản QR) mà Admin hủy → tự động cập nhật `payment_status = 'refunded'`.
+- **Phương thức thanh toán & Đồng bộ `payment_status`**:
+  - Hệ thống chỉ hỗ trợ **Thanh toán khi nhận hàng (`cod`)** (chặn mọi phương thức trực tuyến tại `CheckoutRequest`).
+  - Đơn COD khi chuyển sang `order_status = 'completed'` → tự động cập nhật `payment_status = 'paid'`.
+  - Đơn đã có `payment_status === 'paid'` mà Admin hủy → tự động cập nhật `payment_status = 'refunded'`. Không cho phép chọn `refunded` khi đơn chưa bị hủy hoặc hạ ngược đơn `completed + paid` về `unpaid`.
 - **Quy tắc tính tiền & phí vận chuyển thống nhất** (phải khớp giữa Giỏ hàng, Checkout, Promo Bar & Seeder):
   - `subtotal` = tổng `unit_price * quantity` của các món trong giỏ.
   - `discount_amount` = `$coupon->calculateDiscount($subtotal)` (bằng `0` nếu không có mã hợp lệ).
@@ -304,32 +311,16 @@ sequenceDiagram
 - **Quy tắc giá hiển thị thống nhất** (TV 1, TV 2, TV 4, TV 5 dùng chung Accessor có sẵn trên Model):
   - Giá sản phẩm cha: `$sneaker->effective_price` (`sale_price ?? price`).
   - Giá biến thể khi mua: `$variant->final_price` (`price_override ?? sneaker->effective_price`).
-- **Quy tắc hoàn kho khi hủy đơn (chống nhân đôi tồn kho)**:
-  - Chỉ hoàn kho **đúng 1 lần** khi chuyển từ trạng thái `!== 'cancelled'` sang `'cancelled'`:
-    ```php
-    DB::transaction(function () use ($order, $reason) {
-        $locked = Order::where('id', $order->id)->lockForUpdate()->with('items')->firstOrFail();
-        if ($locked->order_status === 'cancelled') {
-            return; // Đã hủy trước đó -> không hoàn kho lần 2
-        }
-        foreach ($locked->items as $item) {
-            if ($item->variant_id) {
-                SneakerVariant::where('id', $item->variant_id)->increment('stock', $item->quantity);
-            }
-        }
-        $locked->update([
-            'order_status' => 'cancelled',
-            'payment_status' => $locked->payment_status === 'paid' ? 'refunded' : $locked->payment_status,
-            'cancelled_reason' => $reason,
-        ]);
-    });
-    ```
+- **Quy tắc hoàn kho, hoàn lượt coupon & đồng bộ trạng thái `out_of_stock`**:
+  - Khi đặt hàng trừ đôi cuối cùng (tổng tồn các biến thể đang bật = `0`) → tự động chuyển `sneakers.status = 'out_of_stock'`.
+  - Khi hủy đơn (chỉ chạy **đúng 1 lần** trong `DB::transaction()` có `lockForUpdate()`): hoàn lại `stock` từng biến thể, tự khôi phục `sneakers.status = 'active'` nếu tổng tồn > `0`, và giảm `coupons.used_count` đi 1 nếu đơn có dùng mã giảm giá.
+  - Khi Admin nhập thêm tồn kho (`0 → > 0`) cho sản phẩm đang `out_of_stock` trong `Admin\SneakerController::update()` → hệ thống tự mở bán lại (`active`).
 - **Hiển thị hết hàng trên Storefront**:
-  - Ô Size có `stock <= 0` bị gạch chéo & `disabled`.
-  - Nếu toàn bộ biến thể của 1 đôi giày đều hết hàng (`variants_sum_stock == 0`) → nút "Thêm vào giỏ" đổi thành *"Tạm hết hàng"* (`disabled`).
+  - Trên trang danh sách (`/sneakers`), sản phẩm `out_of_stock` vẫn hiển thị kèm huy hiệu **`HẾT HÀNG`**.
+  - Trên PDP, ô Size có `stock <= 0` bị gạch chéo & `disabled`; nếu toàn bộ biến thể đều hết hàng → nút "Thêm vào giỏ" đổi thành *"Tạm hết hàng"* (`disabled`).
 
 ### 5.3. Quy trình Áp mã giảm giá (Coupon Lifecycle)
-1. Khách nhập mã ở trang Giỏ hàng/Checkout → chuẩn hóa `strtoupper(trim($code))` → tra `Coupon::where('code', $code)->first()`.
+1. Khách nhập mã ở trang Giỏ hàng → chuẩn hóa `strtoupper(trim($code))` → tra `Coupon::where('code', $code)->first()`.
 2. Kiểm tra đủ **5 điều kiện** bằng `$coupon->isValidForAmount($subtotal)` (đã cài sẵn trong `App\Models\Coupon`):
    - `is_active === true`
    - `starts_at === null || now() >= starts_at`
@@ -338,30 +329,31 @@ sequenceDiagram
    - `$subtotal >= min_order_amount`
 3. Nếu không hợp lệ → trả thông báo tiếng Việt cụ thể (*"Mã đã hết hạn"*, *"Đơn tối thiểu 1.000.000₫"*, *"Mã đã hết lượt sử dụng"*).
 4. Tính tiền giảm bằng `$coupon->calculateDiscount($subtotal)` (tự áp trần `max_discount_amount` với loại `percent`).
-5. **Bắt buộc kiểm tra lại mã một lần nữa bên trong `DB::transaction()` lúc chốt đơn** (tránh trường hợp giữa lúc áp mã và lúc bấm đặt hàng, mã đã hết lượt dùng).
+5. **Bắt buộc kiểm tra lại mã một lần nữa bên trong `DB::transaction()` lúc chốt đơn**: nếu mã vừa hết hạn / hết lượt / bị tắt, hệ thống **hủy thao tác đặt hàng**, gỡ mã khỏi session và đẩy về `/cart` kèm cảnh báo rõ ràng (tuyệt đối không âm thầm tính giá gốc).
 
 ### 5.4. Quy trình Xóa an toàn & Khóa tài khoản (SoftDeletes & Data Integrity)
 - **Sản phẩm Sneaker (`sneakers`)**:
   - Nút **Xóa** ở danh sách → Soft Delete (`$sneaker->delete()`), **KHÔNG** xóa file ảnh để còn khôi phục được.
   - Ở màn hình **Thùng rác (`?trash=1`)**:
     - **Khôi phục** → `Sneaker::withTrashed()->findOrFail($id)->restore()`.
-    - **Xóa vĩnh viễn** → xóa vật lý `thumbnail_path` + toàn bộ `images[].image_path` trên `Storage::disk('public')` (trừ link `http*`), sau đó `$sneaker->forceDelete()`. Lịch sử `order_items` vẫn nguyên vẹn nhờ `nullOnDelete()` + snapshot.
+    - **Xóa vĩnh viễn** → xóa vật lý `thumbnail_path` + toàn bộ `images[].image_path` trên `Storage::disk('public')` (trừ link `http*` và chỉ xóa khi không còn sản phẩm nào khác dùng chung), sau đó `$sneaker->forceDelete()`. Lịch sử `order_items` vẫn nguyên vẹn nhờ `nullOnDelete()` + snapshot.
 - **Thương hiệu & Danh mục (`brands`, `categories`)**:
-  - Trước khi xóa nên hiển thị xác nhận kèm số sản phẩm đang gắn (`withCount('sneakers')`); khi xóa, DB tự chuyển `brand_id` / `category_id` của sản phẩm sang `NULL` (`nullOnDelete()`), không làm mất sản phẩm.
+  - Trước khi xóa hiển thị xác nhận kèm số sản phẩm đang gắn (`withCount('sneakers')`); khi xóa, DB tự chuyển `brand_id` / `category_id` của sản phẩm sang `NULL` (`nullOnDelete()`), không làm mất sản phẩm.
 - **Tài khoản (`users`)**:
-  - **Không xóa cứng tài khoản** đã phát sinh đơn hàng; Admin chỉ bật/tắt `is_active` (khóa/mở) và **cấm Admin tự khóa chính mình** (`$user->id === auth()->id()`).
+  - Admin chỉ bật/tắt `is_active` (khóa/mở) và **cấm Admin tự khóa chính mình** (`$user->id === auth()->id()`). Tài khoản bị khóa khi đang đăng nhập sẽ bị đăng xuất ngay lập tức bởi middleware `EnsureUserIsActive`.
+  - Tại trang Hồ sơ (`/profile`), **chặn Admin tự xóa chính mình** và **chặn khách tự xóa tài khoản khi đang có đơn hàng chưa hoàn tất** (`pending`, `confirmed`, `shipping`).
 
-### 5.5. Quy trình Đánh giá xác thực (Verified Purchase Review)
-1. Chỉ người dùng đã đăng nhập (`auth`) được gửi đánh giá (`rating`: 1–5 bắt buộc, `fit_feedback`: `runs_small|true_to_size|runs_large`, `comment`).
-2. Mỗi khách chỉ có **tối đa 1 đánh giá cho mỗi mẫu giày** (`unique(['user_id', 'sneaker_id'])`) — nếu gửi lại thì dùng `Review::updateOrCreate(...)` để cập nhật đánh giá cũ.
-3. Tự động xác thực *"Đã mua hàng"*: truy vấn đơn hàng của khách có `order_status = 'completed'` chứa `sneaker_id` đang đánh giá → nếu tồn tại thì gắn `order_id` vào bản ghi `reviews` để giao diện hiện badge xanh **"Đã mua hàng"**.
-4. Trang chi tiết chỉ hiển thị đánh giá `Review::approved()` (`is_approved = true`); Admin (TV 3) có quyền ẩn/hiện hoặc xóa đánh giá vi phạm.
+### 5.5. Quy trình Đánh giá xác thực (Strict Verified Purchase Review)
+1. **Siết chặt quyền đánh giá**: Chỉ khách hàng đã đăng nhập (`auth`, `active`) **và đã có đơn hàng `completed` chứa sản phẩm đó** mới thấy form và được gửi/cập nhật đánh giá (`rating`: 1–5 bắt buộc, `fit_feedback`: `runs_small|true_to_size|runs_large`, `comment`).
+2. Mỗi khách chỉ có **tối đa 1 đánh giá cho mỗi mẫu giày** (`unique(['user_id', 'sneaker_id'])`) — nếu gửi lại sẽ cập nhật đánh giá cũ và luôn giữ nguyên trạng thái `is_approved` hiện tại (không thể tự bỏ ẩn nếu Admin đã ẩn).
+3. Mọi đánh giá hợp lệ đều gắn `order_id` xác thực và hiển thị huy hiệu xanh **"Đã mua hàng"**. Nếu Admin ẩn đánh giá (`is_approved = false`), chủ đánh giá sẽ thấy thông báo chờ kiểm duyệt trên trang chi tiết.
+4. Trang chi tiết chỉ hiển thị công khai các đánh giá `Review::approved()` (`is_approved = true`); Admin (TV 3) có quyền ẩn/hiện AJAX hoặc xóa đánh giá vi phạm.
 
 ### 5.6. Hợp đồng JSON nội bộ (Contract giao tiếp giữa TV 4 ↔ TV 5)
 
-Để TV 4 (Trang chi tiết, Navbar live search, Wishlist) và TV 5 (Giỏ hàng, API địa chỉ) code song song mà ghép vào chạy ngay không lệch tên field, **bắt buộc giữ đúng định dạng JSON sau**:
+Để TV 4 (Trang chi tiết, Navbar live search, Wishlist) và TV 5 (Giỏ hàng, API địa chỉ) liên thông chuẩn xác:
 
-1. **Thêm vào giỏ hàng — `POST /cart/add`** (TV 5 viết backend, TV 4 gọi từ trang chi tiết PDP):
+1. **Thêm vào giỏ hàng — `POST /cart/add`** (TV 5 viết backend, TV 4 gọi từ trang chi tiết PDP; giới hạn tối đa **10 đôi / phiên bản**):
    - **Request JSON**:
      ```json
      { "variant_id": 12, "quantity": 1 }
@@ -375,9 +367,9 @@ sequenceDiagram
        "subtotal": 5380000
      }
      ```
-   - **Response `422 Unprocessable Entity`** (vượt tồn kho / biến thể không hợp lệ):
+   - **Response `422 Unprocessable Entity`** (vượt tồn kho / vượt giới hạn 10 đôi / biến thể không hợp lệ):
      ```json
-     { "ok": false, "message": "Chỉ còn 2 đôi size 42 trong kho." }
+     { "ok": false, "message": "Chỉ còn 2 đôi size 42." }
      ```
 
 2. **Tìm kiếm Live AJAX — `GET /api/sneakers/search?q=air`** (TV 4 viết cả backend & JS):
@@ -397,13 +389,15 @@ sequenceDiagram
 
 3. **Thả tim Wishlist AJAX — `POST /wishlist/toggle/{sneaker}`** (TV 4 viết):
    - Nếu chưa đăng nhập → trả `401` (JS tự chuyển `window.location.href = '/login'`).
+   - Nếu tài khoản đã bị khóa → trả `403` từ `EnsureUserIsActive`.
    - **Response `200 OK`**:
      ```json
      { "ok": true, "favorited": true, "message": "Đã thêm vào danh sách yêu thích." }
      ```
 
-4. **API Hành chính VN Proxy — `GET /api/locations/provinces`, `/districts/{code}`, `/wards/{code}`** (TV 5 viết):
-   - **Response `200 OK`**: Mảng các đối tượng `{ "code": 79, "name": "Thành phố Hồ Chí Minh" }`; nếu API nguồn lỗi/timeout trả `[]` (`200 OK`) để frontend tự mở ô input nhập tay dự phòng.
+4. **API Hành chính VN v2 Proxy — `GET /api/locations/provinces`, `GET /api/locations/wards/{code}`** (TV 5 viết):
+   - Mô hình 2 cấp mới: **34 Tỉnh / Thành phố → Phường / Xã / Đặc khu** (cột `orders.district` đặt `nullable`).
+   - **Response `200 OK`**: Mảng các đối tượng `{ "code": 79, "name": "Thành phố Hồ Chí Minh" }`; nếu API nguồn lỗi/timeout, server tự động trả về dữ liệu chuẩn từ snapshot cục bộ `database/data/vn-locations-v2.json`.
 
 ---
 
@@ -429,21 +423,14 @@ sequenceDiagram
 
 ## 7. Phân chia công việc chi tiết cho 5 thành viên
 
-### Thành viên 1 (Nhóm trưởng / Bạn) — Kiến trúc lõi, Auth/RBAC, Hệ giao diện, Tích hợp & Kiểm thử
+### Thành viên 1 (Nhóm trưởng / Bạn) — Kiến trúc lõi, Auth/RBAC, Hệ giao diện, Tích hợp & Kiểm thử *(Đã hoàn thành)*
 
-**A. Phần đã hoàn thành (Nền móng cả nhóm đang chạy trên đó)**:
 - Khởi tạo Laravel 12 + cấu hình Laragon MySQL + Laravel Breeze + `phpunit.xml` (`sqlite :memory:`).
-- Toàn bộ 14 Migrations, 13 Models, 4 Factories, 5 Seeders + tải 18 ảnh offline vào `storage/app/public/` + `storage:link`.
-- `CheckRole` middleware (`bootstrap/app.php`), `OrderPolicy`, `AppServiceProvider` (`Paginator::useBootstrapFive`, `Gate::define('access-admin')`).
-- Hệ thống CSS Monochrome (`sneakerhub.css`, `admin.css`), 4 Blade Components (`<x-alert>`, `<x-input>`, `<x-status-badge>`, `<x-sneaker-card>`).
-- 2 bộ Layout + Partials tách biệt (`shop/layouts/app`, `admin/layouts/main`), Trang chủ `HomeController` + `shop/home`, Admin `DashboardController` + `admin/dashboard/index`, khung `routes/web.php`, và `AdminAccessTest` (`31 passed`).
-
-**B. Việc tiếp theo phụ trách**:
-- Tùy chỉnh giao diện các trang Auth Breeze (`auth/login`, `auth/register`, `auth/forgot-password`, `profile/edit`) đồng bộ phong cách Monochrome + Việt hóa nhãn nút/thông báo.
-- Bổ sung trang lỗi `resources/views/errors/403.blade.php` và `404.blade.php` đẹp theo tông Monochrome.
-- Quản lý Git: review & merge nhánh của TV 2, 3, 4, 5 vào `main`, xử lý conflict `routes/web.php`.
-- Viết bổ sung Feature Test tích hợp cho luồng chính (`CheckoutTest`, `SneakerCrudTest`) và chạy kiểm thử hồi quy toàn hệ thống trước ngày nộp.
-- Ghép phần kiến trúc, sơ đồ ERD/Use Case và rà soát toàn bộ barem 10đ trong file Báo cáo.
+- Toàn bộ 15 Migrations nghiệp vụ (18 tổng cộng), 13 Models, 4 Factories, 5 Seeders dữ liệu 24 mẫu giày chính hãng (8 hãng) + 28 ảnh offline trong `storage/app/public/` + `storage:link`.
+- `CheckRole` & `EnsureUserIsActive` middleware (`bootstrap/app.php`), `OrderPolicy`, `AppServiceProvider` (`Paginator::useBootstrapFive`, `Gate::define('access-admin')`).
+- Hệ thống CSS Monochrome (`sneakerhub.css`, `admin.css`), 4 Blade Components (`<x-alert>`, `<x-input>` kèm nút mắt hiện/ẩn mật khẩu, `<x-status-badge>`, `<x-sneaker-card>`).
+- 2 bộ Layout + Partials tách biệt (`shop/layouts/app`, `admin/layouts/main`), Trang chủ `HomeController` (đồng bộ đủ 3 vị trí banner `promo_bar`, `hero`, `mid_section`), Admin `DashboardController`, toàn bộ trang Auth/Profile/403/404 theo tông Monochrome tiếng Việt (`lang/vi/`).
+- Tích hợp Git 5 phân hệ, hoàn thiện tinh chỉnh thương mại & viết bộ Feature Test hồi quy tổng thể (**88/88 tests xanh**).
 
 ---
 
@@ -469,10 +456,10 @@ sequenceDiagram
    - Bộ lọc đa tiêu chí bằng `$q->when(...)`: từ khóa `kw` (tên / `style_code` / `silhouette`), `brand_id`, `category_id`, `status`, `gender`, và nút chuyển đổi **Xem thùng rác (`?trash=1`)**.
    - Phân trang `paginate(10)->withQueryString()`, hiển thị STT liên tục qua trang, ảnh thumbnail, Style Code, Giá (kèm giá sale nếu có), Tổng tồn kho, `<x-status-badge>`, nút Sửa / Xóa mềm (hoặc Khôi phục / Xóa vĩnh viễn khi ở thùng rác).
 2. **Thêm mới & Chỉnh sửa (`create` / `store` / `edit` / `update`)**:
-   - Validate bằng `SneakerRequest` (tiếng Việt, `Rule::unique()->ignore(...)` cho `slug` & `style_code`, gắn Custom Rule `NoForbiddenWords` cho `name`).
-   - Tự sinh `slug` duy nhất bằng `makeUniqueSlug()` nếu để trống.
-   - Upload **ảnh đại diện (`thumbnail`)** có JS preview ngay khi chọn file + upload **nhiều ảnh Gallery (`gallery[]` multiple)** vào `sneakers/gallery`. Khi cập nhật ảnh mới → xóa ảnh cũ trên `Storage::disk('public')`.
-   - Quản lý **Biến thể Màu × Size × SKU × Stock** ngay trong form sửa/tạo (cho phép thêm/sửa/xóa dòng biến thể động bằng JS, validate `variants.*.color_id`, `variants.*.size_id`, `variants.*.sku`, `variants.*.stock`).
+   - Validate bằng `SneakerRequest` (tiếng Việt, gắn Custom Rule `NoForbiddenWords` cho `name`, kiểm tra `sale_price < price` và chống trùng cặp Màu × Size).
+   - **Tự động sinh toàn bộ mã**: `style_code` (`NK-2026-0001`...), `slug` duy nhất và `SKU` từng biến thể (`STYLE-COLOR-SIZE`) để tránh sai sót nhập tay.
+   - Upload **ảnh đại diện (`thumbnail`)** có JS preview + upload **nhiều ảnh Gallery (`gallery[]` multiple)** vào `sneakers/gallery`; nếu chỉ upload Gallery mà chưa chọn Thumbnail thì tự dùng ảnh Gallery đầu tiên. Khi thay ảnh mới → xóa ảnh cũ không còn sử dụng trên `Storage::disk('public')`.
+   - Quản lý **Biến thể Màu × Size × Giá riêng × Tồn kho** động trong form; tự mở lại trạng thái `active` nếu nhập thêm hàng cho sản phẩm đang `out_of_stock` (tồn = 0).
 3. **Thùng rác SoftDeletes (`destroy`, `restore`, `forceDelete`)**:
    - `destroy()`: xóa mềm (`$sneaker->delete()`).
    - `restore($id)`: khôi phục từ `withTrashed()`.
@@ -521,8 +508,8 @@ sequenceDiagram
    - Tìm kiếm/lọc người dùng theo vai trò, bật/tắt khóa tài khoản `is_active` (chặn Admin tự khóa chính mình!).
    - Xem danh sách đánh giá kèm tên giày & khách, nút Ẩn/Hiện (`is_approved`) hoặc xóa đánh giá vi phạm.
 5. **Mở rộng Dashboard Thống kê (SQL Aggregates – Lab 5)**:
-   - Bổ sung biểu đồ doanh thu 14 ngày gần nhất (Chart.js tối giản tông đen/xám) dùng `SUM(oi.line_total)` + `GROUP BY DATE(o.created_at)`.
-   - Thêm tab/bảng **Khách hàng chi tiêu cao (`GROUP BY` + `HAVING`)** và **Sản phẩm chưa từng bán (`LEFT JOIN ... IS NULL`)**.
+   - Bổ sung biểu đồ doanh thu 14 ngày gần nhất (Chart.js tối giản tông đen/xám) dùng `SUM(o.total_amount)` + `GROUP BY DATE(o.created_at)` khớp hoàn toàn với KPI Tổng doanh thu.
+   - Thêm bảng **Khách hàng chi tiêu cao (`GROUP BY` + `HAVING`)** và **Sản phẩm chưa từng bán (`LEFT JOIN ... IS NULL`)**; lọc bỏ sản phẩm đã xóa mềm khỏi bảng Cảnh báo tồn kho.
 
 **Tiêu chí nghiệm thu (DoD)**:
 - Tất cả 6 mục menu quản trị (Thương hiệu, Danh mục, Banner, Mã giảm giá, Tài khoản, Đánh giá) hoạt động đầy đủ, có tìm kiếm + phân trang + Validation tiếng Việt.
@@ -568,8 +555,8 @@ sequenceDiagram
    - Gắn sự kiện click nút tim `.sh-wishlist-btn` gọi `POST /wishlist/toggle/{sneaker}` → `$user->wishlistSneakers()->toggle($sneaker->id)` trả JSON `{favorited: true/false}` (nếu chưa đăng nhập chuyển tới `/login`), đổi icon `bi-heart` ↔ `bi-heart-fill text-danger`.
    - Trang `/wishlist` liệt kê toàn bộ giày khách đã lưu.
 5. **Đánh giá sản phẩm (`reviews`)**:
-   - Hiển thị sao trung bình, thống kê tỷ lệ `fit_feedback` (chật / vừa chân / rộng), danh sách bình luận có badge **"Đã mua hàng"** nếu `order_id` không null.
-   - Form gửi đánh giá (chỉ hiện cho khách đã đăng nhập, kiểm tra khách có đơn `completed` chứa đôi giày đó để gắn `order_id` xác thực).
+   - Hiển thị sao trung bình, thống kê tỷ lệ `fit_feedback` (chật / vừa chân / rộng), danh sách bình luận có badge **"Đã mua hàng"**.
+   - Siết chặt chỉ khách đã đăng nhập **và có đơn hàng `completed` chứa sản phẩm** mới được gửi/cập nhật đánh giá; hiển thị cảnh báo chờ duyệt nếu đánh giá đang bị Admin tạm ẩn.
 
 **Tiêu chí nghiệm thu (DoD)**:
 - Lọc kết hợp Thương hiệu + Màu + Size + Giá và chuyển trang 2 không mất lọc.
@@ -577,57 +564,60 @@ sequenceDiagram
 
 ---
 
-### Thành viên 5 — Giỏ hàng AJAX, Checkout + API Hành chính VN + VietQR & Quản lý Đơn hàng (Khách + Admin)
+### Thành viên 5 — Giỏ hàng AJAX, Checkout COD + API Hành chính VN v2 & Quản lý Đơn hàng (Khách + Admin)
 
-**Mục tiêu Barem**: AJAX Giỏ hàng & Voucher (0.5đ), **Tích hợp API bên ngoài có Cache** (0.5đ), **Tối ưu hóa `DB::transaction` + `lockForUpdate()`** (0.5đ), **Policy phân quyền sở hữu đơn hàng** (1.0đ).
+**Mục tiêu Barem**: AJAX Giỏ hàng & Voucher (0.5đ), **Tích hợp API bên ngoài có Cache & Snapshot** (0.5đ), **Tối ưu hóa `DB::transaction` + `lockForUpdate()`** (0.5đ), **Policy phân quyền sở hữu đơn hàng** (1.0đ).
 
 **File sở hữu**:
+- `app/Services/CartService.php`, `app/Services/OrderService.php`
 - `app/Http/Controllers/Shop/CartController.php`
 - `app/Http/Controllers/Shop/CheckoutController.php`
 - `app/Http/Controllers/Shop/LocationApiController.php`
 - `app/Http/Controllers/Shop/AccountOrderController.php`
 - `app/Http/Controllers/Admin/OrderController.php`
-- `app/Http/Requests/Shop/CheckoutRequest.php`
+- `app/Http/Requests/Shop/CheckoutRequest.php`, `app/Http/Requests/Admin/OrderUpdateRequest.php`
 - `resources/views/shop/cart/index.blade.php`
 - `resources/views/shop/checkout/{index,success}.blade.php`
 - `resources/views/shop/orders/{index,show}.blade.php`
 - `resources/views/admin/orders/{index,show}.blade.php`
 
 **Route phải khớp chính xác**:
-- **Giỏ hàng** (`prefix('cart')->name('shop.cart.')`):
+- **Giỏ hàng** (`prefix('cart')->middleware('active')->name('shop.cart.')`):
   - `GET /cart` (`shop.cart.index`), `POST /cart/add` (`shop.cart.add`), `PATCH /cart/update` (`shop.cart.update`), `DELETE /cart/remove/{key}` (`shop.cart.remove`), `POST /cart/coupon` (`shop.cart.coupon`), `DELETE /cart/coupon` (`shop.cart.coupon.remove`)
-- **API Địa chỉ VN Proxy** (`prefix('api/locations')->middleware('throttle:60,1')`):
-  - `GET /api/locations/provinces`, `GET /api/locations/districts/{code}`, `GET /api/locations/wards/{code}`
-- **Đặt hàng & Đơn hàng của khách** (`middleware('auth')`):
+- **API Địa chỉ VN v2 Proxy** (`prefix('api/locations')->middleware('throttle:60,1')`):
+  - `GET /api/locations/provinces`, `GET /api/locations/wards/{code}`
+- **Đặt hàng & Đơn hàng của khách** (`middleware(['auth', 'active'])`):
   - `GET /checkout` (`shop.checkout.index`), `POST /checkout` (`shop.checkout.store`), `GET /checkout/success/{order}` (`shop.checkout.success`)
   - `GET /my-orders` (`shop.orders.index`), `GET /my-orders/{order}` (`shop.orders.show`), `POST /my-orders/{order}/cancel` (`shop.orders.cancel`)
 - **Quản lý đơn hàng Admin** (trong nhóm `admin.`):
   - `Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'update']);` (`admin.orders.index/show/update`)
 
 **Yêu cầu chức năng chi tiết**:
-1. **Giỏ hàng Session + AJAX (`CartController`)**:
-   - Dùng đúng cấu trúc `session('cart')` quy ước ở Mục 4.5.
-   - `add` / `update` / `remove`: kiểm tra tồn kho thực tế của `SneakerVariant`, vượt tồn trả `422 JSON`; trả về `{ok, message, cart_count, subtotal, discount, shipping_fee, total}` để JS cập nhật trực tiếp DOM và `#cart-count-badge` không reload trang.
+1. **Giỏ hàng Session + AJAX (`CartController` + `CartService`)**:
+   - Dùng đúng cấu trúc `session('cart')` quy ước ở Mục 4.5; giới hạn tối đa **10 đôi / phiên bản**, cảnh báo đỏ từng dòng vượt tồn kho và chặn sang Checkout khi chưa điều chỉnh.
+   - `add` / `update` / `remove`: kiểm tra tồn kho thực tế của `SneakerVariant`, vượt tồn trả `422 JSON`; trả về `{ok, message, cart_count, subtotal, discount, shipping_fee, total, has_stock_issue}` để JS cập nhật trực tiếp DOM và `#cart-count-badge` không reload trang.
    - Áp mã giảm giá **AJAX (`POST /cart/coupon`)**: kiểm tra tính hợp lệ bằng `$coupon->isValidForAmount($subtotal)` & `$coupon->calculateDiscount($subtotal)`, lưu mã vào `session('coupon_code')`.
-2. **Tích hợp API Hành chính Việt Nam có Cache & Fallback (`LocationApiController`)**:
-   - Gọi `https://provinces.open-api.vn/api` qua Laravel `Http::timeout(5)->retry(2, 200)` kết hợp `Cache::remember(..., now()->addDays(7), ...)`.
-   - Nếu API lỗi/mất mạng → trả `[]` (không crash 500) và giao diện Checkout tự bật ô nhập tay dự phòng.
-3. **Checkout an toàn & VietQR (`CheckoutController`)**:
-   - Validate bằng `CheckoutRequest` (tên, SĐT VN, tỉnh/quận/phường, địa chỉ chi tiết, phương thức `cod`/`bank_transfer`).
-   - Toàn bộ quy trình đặt hàng bọc trong `DB::transaction()`: khóa dòng tồn kho bằng `lockForUpdate()`, kiểm tra lại tồn kho, tạo `Order` (mã `SNK-YYYYMMDD-XXXX`), tạo `OrderItem` (lưu đầy đủ snapshot), trừ `variant.stock`, tăng `coupon.used_count`, xóa `session(['cart', 'coupon_code'])`.
-   - Trang thành công (`checkout/success`) hiển thị thông tin đơn và ảnh mã **VietQR** nếu chọn `bank_transfer`.
+   - Khối gợi ý *Có thể bạn sẽ thích* lọc tối đa 4 mẫu giày khác nhau đang còn hàng.
+2. **Tích hợp API Hành chính Việt Nam v2 có Cache & Snapshot cục bộ (`LocationApiController`)**:
+   - Gọi `https://provinces.open-api.vn/api/v2` (34 Tỉnh/TP → Phường/Xã/Đặc khu) qua Laravel `Http::timeout(5)->retry(2, 200)` kết hợp `Cache` 7 ngày.
+   - Nếu API lỗi/mất mạng → tự động đọc dữ liệu chuẩn từ `database/data/vn-locations-v2.json` (không crash 500, không mất danh sách).
+3. **Checkout COD an toàn (`CheckoutController` + `OrderService`)**:
+   - Validate bằng `CheckoutRequest` (tên, SĐT VN, tỉnh/TP, phường/xã, địa chỉ chi tiết, phương thức `cod`).
+   - Toàn bộ quy trình đặt hàng bọc trong `DB::transaction()`: khóa dòng tồn kho bằng `lockForUpdate()`, kiểm tra lại tồn kho & hiệu lực mã giảm giá, tạo `Order` (mã `SNK-YYYYMMDD-XXXX`), tạo `OrderItem` (lưu đầy đủ snapshot), trừ `variant.stock` (tự chuyển `sneaker.status = 'out_of_stock'` nếu tổng tồn về 0), tăng `coupon.used_count`, xóa `session(['cart', 'coupon_code'])`.
+   - Trang thành công (`checkout/success`) hiển thị thông tin đơn hàng và đường dẫn theo dõi đơn.
 4. **Đơn hàng của khách (`AccountOrderController` + `OrderPolicy`)**:
    - Khai báo `use AuthorizesRequests;` và kiểm tra `$this->authorize('view', $order)` / `$this->authorize('cancel', $order)` + dùng `@can('cancel', $order)` trong Blade.
-   - Khi khách hủy đơn `pending`: cập nhật `order_status = 'cancelled'`, lưu `cancelled_reason` và **cộng hoàn lại `stock`** cho các `sneaker_variants` trong `DB::transaction()`.
-5. **Quản lý đơn hàng Admin (`Admin\OrderController`)**:
+   - Khi khách hủy đơn `pending`: cập nhật `order_status = 'cancelled'`, lưu `cancelled_reason`, **hoàn lại `stock`** (tự mở bán lại nếu đang `out_of_stock`) và **hoàn lại `coupons.used_count`** trong `DB::transaction()`.
+   - Khi đơn ở trạng thái `completed`: hiển thị nút dẫn thẳng tới `/sneakers/{slug}#reviews` để khách đánh giá sản phẩm.
+5. **Quản lý đơn hàng Admin (`Admin\OrderController` + `OrderService`)**:
    - Lọc theo mã đơn / tên / SĐT khách, `order_status`, `payment_status`, khoảng ngày đặt + phân trang `withQueryString()`.
-   - Xem chi tiết hóa đơn (địa chỉ đầy đủ, danh sách item snapshot, mã giảm giá).
-   - Cập nhật `order_status`, `payment_status`, `tracking_code` (nếu chuyển sang `cancelled` thì hoàn lại tồn kho nếu trước đó chưa hủy).
+   - Xem chi tiết hóa đơn (địa chỉ đầy đủ, danh sách sản phẩm tại thời điểm đặt, mã giảm giá).
+   - Cập nhật `order_status`, `payment_status`, `tracking_code` tuân thủ State Machine (COD `completed → paid`, hủy đơn hoàn kho + hoàn lượt coupon đúng 1 lần, chặn chuyển `refunded` trái quy trình hoặc hạ ngược `completed + paid` về `unpaid`).
 
 **Tiêu chí nghiệm thu (DoD)**:
 - Thêm/tăng/giảm/xóa giỏ hàng & áp mã `SNEAKER10` chạy bằng AJAX mượt, không reload.
-- Đặt hàng thành công thấy tồn kho giảm chính xác trong MySQL; đặt vượt tồn bị chặn; khách A truy cập `/my-orders/{id_cua_khach_B}` nhận `403 Forbidden`.
-- Chọn Tỉnh → Quận → Phường nạp động từ API (kiểm tra tab Network) và không lỗi khi mất mạng.
+- Đặt hàng COD thành công thấy tồn kho giảm chính xác trong MySQL; đặt vượt tồn hoặc mã hết lượt bị chặn; khách A truy cập `/my-orders/{id_cua_khach_B}` nhận `403 Forbidden`.
+- Chọn Tỉnh/TP → Phường/Xã nạp động từ API v2 (kiểm tra tab Network) và không lỗi khi mất mạng.
 
 ---
 
@@ -635,16 +625,16 @@ sequenceDiagram
 
 | Giai đoạn | Nội dung trọng tâm | Kết quả đầu ra |
 | :--- | :--- | :--- |
-| **Giai đoạn 1 (Đã xong)** | TV 1 dựng Laravel 12, 14 bảng MySQL Laragon, Seeder + ảnh offline, Breeze Auth, Middleware/Policy, Hệ CSS Monochrome, 2 Layout + Components + Trang chủ + Dashboard. | Nền móng chạy `31/31` test xanh, cả nhóm clone chạy được ngay. |
-| **Giai đoạn 2 (Song song)** | TV 2, TV 3, TV 4, TV 5 tách nhánh code độc lập các phân hệ của mình; TV 1 hoàn thiện Auth UI, trang lỗi 403/404 và hỗ trợ kỹ thuật. | 4 Pull Request chạy độc lập hoàn chỉnh. |
-| **Giai đoạn 3 (Tích hợp & Báo cáo)** | TV 1 merge toàn bộ vào `main`, kiểm thử chéo End-to-End (Khách mua hàng → Admin duyệt đơn → Khách đánh giá); cả 5 TV chụp ảnh Desktop + Mobile và ghép file Báo cáo + Slide. | Website hoàn chỉnh + File Báo cáo + Slide + luyện 10 câu vấn đáp. |
+| **Giai đoạn 1 (Đã xong)** | TV 1 dựng Laravel 12, 14 bảng MySQL Laragon, Seeder + ảnh offline, Breeze Auth, Middleware/Policy, Hệ CSS Monochrome, 2 Layout + Components + Trang chủ + Dashboard. | Nền móng chạy ổn định, cả nhóm clone chạy được ngay. |
+| **Giai đoạn 2 (Đã xong)** | TV 2, TV 3, TV 4, TV 5 tách nhánh code độc lập các phân hệ của mình; TV 1 hoàn thiện Auth/Profile UI, trang lỗi 403/404 và hỗ trợ kỹ thuật. | 5 phân hệ hoàn chỉnh trên nhánh riêng. |
+| **Giai đoạn 3 (Tích hợp xong — Đang hoàn thiện Báo cáo)** | TV 1 merge toàn bộ vào `main`, hoàn thiện 24 mẫu giày chính hãng, địa chỉ 2 cấp v2, COD-only, kiểm thử hồi quy **88/88 tests xanh**; cả 5 TV chụp ảnh Desktop + Mobile và ghép file Báo cáo + Slide. | Website hoàn chỉnh trên `main` + File Báo cáo + Slide + luyện 10 câu vấn đáp. |
 
 ### Phân công viết Báo cáo & Chụp ảnh minh chứng (Tiêu chí 4 — 1.0đ)
 - **TV 1**: Chương 1 (Giới thiệu đề tài, bảng phân công), Chương 2 (Khảo sát hiện trạng & kiến trúc MVC/Laravel 12), ERD 14 bảng, chụp màn hình Auth/403 & Responsive.
 - **TV 2**: Đặc tả & chụp ảnh màn hình CRUD Sneaker, Biến thể, Upload Gallery, Validation tiếng Việt, Thùng rác SoftDeletes.
-- **TV 3**: Đặc tả & chụp ảnh màn hình Dashboard SQL Aggregates, CRUD Brands/Categories/Banners/Coupons/Users.
-- **TV 4**: Đặc tả & chụp ảnh màn hình Storefront PLP lọc đa tiêu chí (Desktop + Mobile 375px), Tìm kiếm Live AJAX, PDP lưới Size + Modal bảng Size, Wishlist & Đánh giá.
-- **TV 5**: Đặc tả & chụp ảnh màn hình Giỏ hàng AJAX, Checkout API Tỉnh/Quận/Phường + VietQR, Quản lý Đơn hàng Admin & Policy khách hàng.
+- **TV 3**: Đặc tả & chụp ảnh màn hình Dashboard SQL Aggregates, CRUD Brands/Categories/Banners/Coupons/Users/Reviews.
+- **TV 4**: Đặc tả & chụp ảnh màn hình Storefront PLP lọc đa tiêu chí (Desktop + Mobile 375px), Tìm kiếm Live AJAX, PDP lưới Size + Modal bảng Size, Wishlist & Đánh giá xác thực.
+- **TV 5**: Đặc tả & chụp ảnh màn hình Giỏ hàng AJAX, Checkout COD + API Tỉnh/TP → Phường/Xã (v2), Quản lý Đơn hàng Admin & Policy khách hàng.
 
 ---
 
