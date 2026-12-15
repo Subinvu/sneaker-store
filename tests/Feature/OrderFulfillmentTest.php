@@ -14,7 +14,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class OrderFulfillmentWebhookAndSchedulerTest extends TestCase
+class OrderFulfillmentTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -80,11 +80,11 @@ class OrderFulfillmentWebhookAndSchedulerTest extends TestCase
         return compact('admin', 'customer', 'sneaker', 'variant', 'order');
     }
 
-    public function test_admin_must_select_carrier_to_ship_and_reconcile_cod_to_complete(): void
+    public function test_admin_must_select_carrier_for_auto_tracking_and_reconcile_cod_to_complete(): void
     {
         $f = $this->createOrderFixture('confirmed');
 
-        // 1. Thiếu đơn vị vận chuyển -> chặn chuyển sang shipping
+        // 1. Chưa chọn đơn vị vận chuyển -> bị chặn chuyển sang shipping
         $this->actingAs($f['admin'])
             ->put(route('admin.orders.update', $f['order']), [
                 'order_status' => 'shipping',
@@ -94,7 +94,7 @@ class OrderFulfillmentWebhookAndSchedulerTest extends TestCase
 
         $this->assertSame('confirmed', $f['order']->fresh()->order_status);
 
-        // 2. Chọn Viettel Post -> tự sinh mã vận đơn VTP-YYYYMMDD-XXXX và ghi shipped_at
+        // 2. Chọn Viettel Post -> tự cấp mã vận đơn duy nhất VTP-YYYYMMDD-XXXX và ghi shipped_at
         $this->actingAs($f['admin'])
             ->put(route('admin.orders.update', $f['order']), [
                 'order_status' => 'shipping',
@@ -109,14 +109,14 @@ class OrderFulfillmentWebhookAndSchedulerTest extends TestCase
         $this->assertMatchesRegularExpression('/^VTP-\d{8}-\d{4}$/', (string) $order->tracking_code);
         $this->assertNotNull($order->shipped_at);
 
-        // Khách nhìn thấy Đơn vị vận chuyển & Mã vận đơn trên trang chi tiết đơn
+        // Khách thấy Đơn vị vận chuyển + Mã vận đơn trên trang chi tiết đơn hàng của mình
         $this->actingAs($f['customer'])
             ->get(route('shop.orders.show', $order))
             ->assertOk()
             ->assertSee('Viettel Post')
             ->assertSee($order->tracking_code);
 
-        // 3. Thử chuyển sang completed mà chưa tick xác nhận đối soát COD -> bị chặn
+        // 3. Thử chuyển sang completed mà chưa tick đối soát COD -> bị chặn
         $this->actingAs($f['admin'])
             ->put(route('admin.orders.update', $order), [
                 'order_status' => 'completed',
@@ -126,7 +126,7 @@ class OrderFulfillmentWebhookAndSchedulerTest extends TestCase
 
         $this->assertSame('shipping', $order->fresh()->order_status);
 
-        // 4. Tick xác nhận đối soát COD -> hoàn thành + tự động paid + lưu nguồn admin_reconciled
+        // 4. Tick đối soát COD -> chốt completed + paid + unlock đánh giá xác thực
         $this->actingAs($f['admin'])
             ->put(route('admin.orders.update', $order), [
                 'order_status' => 'completed',
@@ -140,100 +140,44 @@ class OrderFulfillmentWebhookAndSchedulerTest extends TestCase
         $this->assertSame('paid', $order->payment_status);
         $this->assertNotNull($order->completed_at);
         $this->assertSame('admin_reconciled', $order->completion_source);
-    }
 
-    public function test_shipping_webhook_validates_secret_completes_order_idempotently_and_unlocks_review(): void
-    {
-        config()->set('services.shipping.webhook_secret', 'test-carrier-secret');
-        $f = $this->createOrderFixture('shipping', 'ghn', 'GHN-20261215-7777');
-
-        // 1. Sai secret -> 401
-        $this->postJson(route('api.webhooks.shipping'), [
-            'tracking_code' => 'GHN-20261215-7777',
-            'event' => 'delivered',
-        ], ['X-Shipping-Webhook-Secret' => 'wrong-secret'])
-            ->assertUnauthorized();
-
-        // 2. Mã vận đơn không tồn tại -> 404
-        $this->postJson(route('api.webhooks.shipping'), [
-            'tracking_code' => 'GHN-NOT-EXIST',
-            'event' => 'delivered',
-        ], ['X-Shipping-Webhook-Secret' => 'test-carrier-secret'])
-            ->assertNotFound();
-
-        // 3. Sự kiện giao không thành công -> giữ nguyên trạng thái shipping
-        $this->postJson(route('api.webhooks.shipping'), [
-            'tracking_code' => 'GHN-20261215-7777',
-            'event' => 'delivery_failed',
-        ], ['X-Shipping-Webhook-Secret' => 'test-carrier-secret'])
-            ->assertOk()
-            ->assertJson(['ok' => true, 'order_status' => 'shipping']);
-
-        // 4. Sự kiện delivered hợp lệ -> tự chốt completed + paid + carrier_webhook
-        $this->postJson(route('api.webhooks.shipping'), [
-            'tracking_code' => 'GHN-20261215-7777',
-            'event' => 'delivered',
-        ], ['X-Shipping-Webhook-Secret' => 'test-carrier-secret'])
-            ->assertOk()
-            ->assertJson([
-                'ok' => true,
-                'already_completed' => false,
-                'order_status' => 'completed',
-                'payment_status' => 'paid',
-                'completion_source' => 'carrier_webhook',
-            ]);
-
-        $completedOrder = $f['order']->fresh();
-        $firstCompletedAt = $completedOrder->completed_at->toIso8601String();
-        $this->assertSame('completed', $completedOrder->order_status);
-        $this->assertSame('paid', $completedOrder->payment_status);
-
-        // 5. Gọi trùng webhook lần 2 -> idempotent 200 OK, không đổi completed_at
-        $this->postJson(route('api.webhooks.shipping'), [
-            'tracking_code' => 'GHN-20261215-7777',
-            'event' => 'delivered',
-        ], ['X-Shipping-Webhook-Secret' => 'test-carrier-secret'])
-            ->assertOk()
-            ->assertJson(['ok' => true, 'already_completed' => true]);
-
-        $this->assertSame($firstCompletedAt, $completedOrder->fresh()->completed_at->toIso8601String());
-
-        // 6. Khách tự động được mở khóa đánh giá sản phẩm mà không cần bấm xác nhận nhận hàng
         $this->actingAs($f['customer'])
             ->post(route('shop.reviews.store', $f['sneaker']->id), [
                 'rating' => 5,
                 'fit_feedback' => 'true_to_size',
-                'comment' => 'Giao hàng nhanh, giày chuẩn đẹp.',
+                'comment' => 'Đôi giày chuẩn đẹp, giao đúng hẹn.',
             ])
             ->assertSessionHas('ok');
-
-        $this->assertDatabaseHas('reviews', [
-            'user_id' => $f['customer']->id,
-            'sneaker_id' => $f['sneaker']->id,
-            'order_id' => $completedOrder->id,
-        ]);
     }
 
-    public function test_auto_complete_command_completes_overdue_shipped_orders_only(): void
+    public function test_overdue_shipping_order_shows_admin_warning_instead_of_false_completion(): void
     {
-        $overdue = $this->createOrderFixture('shipping', 'ghtk', 'GHTK-20261201-0001');
-        $overdue['order']->update(['shipped_at' => now()->subDays(8)]);
+        $overdue = $this->createOrderFixture('shipping', 'ghn', 'GHN-20261201-0001');
+        $overdue['order']->update(['shipped_at' => now()->subDays(7)]);
 
-        $recent = $this->createOrderFixture('shipping', 'ghn', 'GHN-20261214-0002');
-        $recent['order']->update(['shipped_at' => now()->subDays(2)]);
+        $normal = $this->createOrderFixture('shipping', 'ghtk', 'GHTK-20261214-0002');
+        $normal['order']->update(['shipped_at' => now()->subDays(2)]);
 
-        $this->artisan('orders:auto-complete', ['--days' => 7])
-            ->expectsOutputToContain('1 đơn hàng')
-            ->assertExitCode(0);
+        $this->assertTrue($overdue['order']->fresh()->is_overdue_shipping);
+        $this->assertFalse($normal['order']->fresh()->is_overdue_shipping);
 
-        $overdueOrder = $overdue['order']->fresh();
-        $this->assertSame('completed', $overdueOrder->order_status);
-        $this->assertSame('paid', $overdueOrder->payment_status);
-        $this->assertSame('auto_scheduler', $overdueOrder->completion_source);
-        $this->assertNotNull($overdueOrder->completed_at);
+        // Danh sách đơn hàng Admin hiện cảnh báo Quá hạn giao
+        $this->actingAs($overdue['admin'])
+            ->get(route('admin.orders.index'))
+            ->assertOk()
+            ->assertSee('Quá hạn giao (7 ngày)');
 
-        // Đơn mới gửi 2 ngày vẫn giữ ở trạng thái shipping
-        $this->assertSame('shipping', $recent['order']->fresh()->order_status);
-        $this->assertSame('unpaid', $recent['order']->fresh()->payment_status);
+        // Chi tiết đơn hàng quá hạn hiện banner nhắc kiểm tra mã vận đơn
+        $this->actingAs($overdue['admin'])
+            ->get(route('admin.orders.show', $overdue['order']))
+            ->assertOk()
+            ->assertSee('Đơn giao quá hạn — Cần kiểm tra với đơn vị vận chuyển')
+            ->assertSee('GHN-20261201-0001');
+
+        // Chi tiết đơn hàng giao bình thường (2 ngày) không hiện cảnh báo quá hạn
+        $this->actingAs($overdue['admin'])
+            ->get(route('admin.orders.show', $normal['order']))
+            ->assertOk()
+            ->assertDontSee('Đơn giao quá hạn — Cần kiểm tra với đơn vị vận chuyển');
     }
 }

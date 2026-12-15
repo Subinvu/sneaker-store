@@ -22,13 +22,13 @@ class Order extends Model
         'internal' => ['label' => 'Giao hàng nội bộ SneakerHub', 'prefix' => 'SNKSHIP'],
     ];
 
+    public const OVERDUE_SHIPPING_DAYS = 5;
+
     /**
      * @var array<string, string>
      */
     public const COMPLETION_SOURCES = [
-        'carrier_webhook' => 'Xác nhận tự động từ đơn vị vận chuyển',
-        'auto_scheduler' => 'Tự động hoàn tất sau thời hạn giao hàng',
-        'admin_reconciled' => 'Đối soát giao hàng & COD bởi quản trị viên',
+        'admin_reconciled' => 'Đã đối soát giao hàng & thu COD',
     ];
 
     protected $fillable = [
@@ -119,5 +119,30 @@ class Order extends Model
         }
 
         return self::COMPLETION_SOURCES[$this->completion_source] ?? $this->completion_source;
+    }
+
+    public function getShippingDaysElapsedAttribute(): int
+    {
+        if ($this->order_status !== 'shipping') {
+            return 0;
+        }
+
+        $shippedTime = $this->shipped_at ?? $this->updated_at;
+        if (! $shippedTime) {
+            return 0;
+        }
+
+        return (int) max(0, $shippedTime->diffInDays(now()));
+    }
+
+    public function getIsOverdueShippingAttribute(): bool
+    {
+        if ($this->order_status !== 'shipping') {
+            return false;
+        }
+
+        $shippedTime = $this->shipped_at ?? $this->updated_at;
+
+        return $shippedTime !== null && $shippedTime->lte(now()->subDays(self::OVERDUE_SHIPPING_DAYS));
     }
 }

@@ -157,6 +157,11 @@
                             </td>
                             <td class="text-nowrap">
                                 <x-status-badge :status="$order->order_status" />
+                                @if($order->is_overdue_shipping)
+                                    <div class="text-danger fw-medium mt-1" style="font-size: 0.72rem;">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Quá hạn giao ({{ $order->shipping_days_elapsed }} ngày)
+                                    </div>
+                                @endif
                             </td>
                             <td class="small text-muted text-nowrap">
                                 <div>{{ $order->created_at->format('d/m/Y') }}</div>

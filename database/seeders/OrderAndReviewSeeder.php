@@ -161,9 +161,7 @@ class OrderAndReviewSeeder extends Seeder
                 'confirmed_at' => $isConfirmedOrBeyond ? $createdAt->copy()->addHours(2) : null,
                 'shipped_at' => $isShippedOrDone ? $createdAt->copy()->addHours(6) : null,
                 'completed_at' => $spec['order_status'] === 'completed' ? $createdAt->copy()->addDays(2) : null,
-                'completion_source' => $spec['order_status'] === 'completed'
-                    ? ($idx === 0 ? 'carrier_webhook' : 'admin_reconciled')
-                    : null,
+                'completion_source' => $spec['order_status'] === 'completed' ? 'admin_reconciled' : null,
                 'note' => $spec['order_status'] === 'pending' ? 'Giao giờ hành chính giúp mình.' : null,
                 'cancelled_reason' => $spec['order_status'] === 'cancelled' ? 'Khách đổi ý chọn size khác.' : null,
                 'created_at' => $createdAt,

@@ -105,6 +105,22 @@
         @endif
     </div>
 
+    @if($order->is_overdue_shipping)
+        <div class="alert alert-warning border-0 rounded-4 shadow-sm d-flex align-items-start gap-3 mb-4 small">
+            <i class="bi bi-exclamation-triangle-fill fs-5 text-danger flex-shrink-0 mt-1"></i>
+            <div>
+                <div class="fw-semibold text-dark">Đơn giao quá hạn — Cần kiểm tra với đơn vị vận chuyển</div>
+                <div class="text-muted mt-1">
+                    Đơn hàng đã bàn giao cho <strong>{{ $order->shipping_carrier_label ?? 'đơn vị vận chuyển' }}</strong>
+                    hơn <strong>{{ $order->shipping_days_elapsed }} ngày</strong> nhưng chưa có xác nhận giao thành công.
+                    @if($order->tracking_code)
+                        Vui lòng tra cứu mã vận đơn <strong class="font-monospace text-dark">{{ $order->tracking_code }}</strong> để xử lý kịp thời.
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
+
     <div class="row g-4">
         {{-- Cột trái: Danh sách sản phẩm snapshot + Thông tin giao hàng --}}
         <div class="col-12 col-lg-8 d-flex flex-column gap-4">

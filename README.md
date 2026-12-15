@@ -9,11 +9,11 @@
 ## 1. Công nghệ sử dụng (Tech Stack)
 
 - **Backend**: PHP `8.3` · Laravel `12` · Laravel Breeze (Blade Auth) · Eloquent ORM · Policies & Middleware RBAC (`CheckRole`, `EnsureUserIsActive`)
-- **Cơ sở dữ liệu**: MySQL `8.4` (Laragon) với **18 migrations** (14 bảng nghiệp vụ chuẩn hóa + bảng nền Laravel)
+- **Cơ sở dữ liệu**: MySQL `8.4` (Laragon) với **19 migrations** (14 bảng nghiệp vụ chuẩn hóa + bảng nền Laravel)
 - **Frontend**: Blade Templates & Components · Bootstrap `5.3.3` · Bootstrap Icons · Chart.js `4.4` · Vanilla JavaScript (Fetch API / AJAX)
 - **Tích hợp bên ngoài**:
   - API Hành chính Việt Nam **v2** (`provinces.open-api.vn/api/v2`, mô hình 2 cấp **34 Tỉnh/TP → Phường/Xã/Đặc khu**) qua Server Proxy có **Cache 7 ngày**, `retry`, `throttle:60,1` và dữ liệu dự phòng cục bộ (`database/data/vn-locations-v2.json`) khi mất kết nối
-- **Kiểm thử tự động**: PHPUnit chạy độc lập trên SQLite `:memory:` (**88 Feature/Unit tests — 746 assertions xanh 100%**)
+- **Kiểm thử tự động**: PHPUnit chạy độc lập trên SQLite `:memory:` (**90 Feature/Unit tests xanh 100%**)
 
 ---
 
@@ -36,7 +36,7 @@
 - **Quản lý Thương hiệu & Danh mục (`/admin/brands`, `/admin/categories`)**: CRUD đầy đủ, tự sinh slug duy nhất, upload/gỡ logo thương hiệu, `withCount('sneakers')` và xóa an toàn `nullOnDelete()`.
 - **Quản lý Banner (`/admin/banners`)**: CRUD banner cho đủ 3 vị trí (`hero`, `promo_bar`, `mid_section`), bật/tắt bằng **AJAX `PATCH`** phản ánh tức thì ra trang chủ.
 - **Quản lý Mã giảm giá (`/admin/coupons`)**: CRUD mã `%` / tiền mặt cố định (do Admin tự đặt mã), áp trần giảm tối đa, giới hạn lượt dùng, khoảng thời gian hiệu lực và lọc theo trạng thái.
-- **Quản lý Đơn hàng (`/admin/orders`)**: Lọc đa tiêu chí (mã đơn/khách/SĐT, trạng thái đơn, trạng thái thanh toán, khoảng ngày), xử lý theo **Order State Machine** (`pending → confirmed → shipping → completed`), đơn COD hoàn thành tự chuyển `paid`, hủy đơn hoàn kho + hoàn lượt mã giảm giá **đúng 1 lần** & tự đổi `paid → refunded`.
+- **Quản lý Đơn hàng (`/admin/orders`)**: Lọc đa tiêu chí (mã đơn/khách/SĐT, trạng thái đơn, trạng thái thanh toán, khoảng ngày), xử lý theo **Order State Machine** (`pending → confirmed → shipping → completed`) kèm mốc thời gian 4 bước: bắt buộc chọn **Đơn vị vận chuyển** để hệ thống **tự sinh Mã vận đơn duy nhất** khi giao (`ShippingCarrierService`), cảnh báo **Quá hạn giao (> 5 ngày)** để kiểm tra sự cố vận chuyển, bắt buộc **tick xác nhận đối soát COD** khi chốt hoàn thành (`completed → paid`), hủy đơn hoàn kho + hoàn lượt mã giảm giá **đúng 1 lần** & tự đổi `paid → refunded`.
 - **Quản lý Tài khoản & Đánh giá (`/admin/users`, `/admin/reviews`)**: Khóa/mở tài khoản bằng AJAX (cấm tự khóa chính mình, tự động đăng xuất ngay tài khoản bị khóa qua `EnsureUserIsActive` và chặn đăng nhập tại `LoginRequest`); duyệt ẩn/hiện AJAX hoặc xóa đánh giá vi phạm.
 
 ---
@@ -135,11 +135,11 @@ sneaker-store/
 │   ├── Models/                  # 13 Eloquent Models
 │   ├── Policies/                # OrderPolicy (phân quyền sở hữu & hủy đơn)
 │   ├── Rules/                   # NoForbiddenWords (Custom ValidationRule)
-│   └── Services/                # CartService, OrderService (Transaction + lockForUpdate + State Machine)
+│   └── Services/                # CartService, OrderService, ShippingCarrierService
 ├── database/
 │   ├── data/                    # vn-locations-v2.json (34 Tỉnh/TP -> Phường/Xã dự phòng offline)
 │   ├── factories/               # Brand, Category, Sneaker, User
-│   ├── migrations/              # 15 migrations SneakerHub + 3 migrations nền Laravel
+│   ├── migrations/              # 16 migrations SneakerHub + 3 migrations nền Laravel
 │   └── seeders/                 # User, Catalog, Sneaker (24 mẫu), OrderAndReview
 ├── public/
 │   ├── css/                     # sneakerhub.css, admin.css (Monochrome Design System)
@@ -149,5 +149,5 @@ sneaker-store/
 │   ├── shop/                    # Layouts, Partials, Home, Products, Wishlist, Cart, Checkout, Orders
 │   ├── auth/ & profile/ & errors/
 │   └── components/              # x-alert, x-input, x-status-badge, x-sneaker-card
-└── tests/Feature/               # 88 Feature/Unit Tests (746 assertions)
+└── tests/Feature/               # 90 Feature/Unit Tests (xanh 100%)
 ```

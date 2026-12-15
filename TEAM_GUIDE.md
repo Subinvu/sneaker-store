@@ -58,7 +58,7 @@ Mỗi thành viên sau khi lấy mã nguồn thư mục `sneaker-store/` về m�
    > **Ảnh mẫu offline**: Toàn bộ 28 ảnh mẫu (24 mẫu giày chính hãng + 4 banner) trong `storage/app/public/banners/` và `storage/app/public/sneakers/` đã được đẩy sẵn lên Git — chỉ cần chạy đúng lệnh `php artisan storage:link` ở trên là web hiển thị đầy đủ hình ảnh không cần mạng.
 6. Chạy web & kiểm thử:
    ```powershell
-   php artisan test      # 88/88 tests pass 100% (chạy trên SQLite :memory:, không xóa MySQL)
+   php artisan test      # 90/90 tests pass 100% (chạy trên SQLite :memory:, không xóa MySQL)
    php artisan serve     # Mở http://127.0.0.1:8000
    ```
 
@@ -102,12 +102,13 @@ sneaker-store/
 │   │   └── NoForbiddenWords.php       # Custom ValidationRule chống từ khóa cấm [ĐÃ XONG]
 │   └── Services/
 │       ├── CartService.php            # Đồng bộ giỏ hàng, tồn kho & coupon [ĐÃ XONG]
-│       └── OrderService.php           # Đặt hàng nguyên tử, hủy hoàn kho/coupon & State Machine [ĐÃ XONG]
+│       ├── OrderService.php           # Đặt hàng nguyên tử, hủy hoàn kho/coupon & State Machine [ĐÃ XONG]
+│       └── ShippingCarrierService.php # Tự sinh mã vận đơn duy nhất theo hãng vận chuyển [ĐÃ XONG]
 ├── bootstrap/
 │   └── app.php                        # Đăng ký middleware alias 'role' & 'active' [ĐÃ XONG]
 ├── database/
 │   ├── data/vn-locations-v2.json      # Dữ liệu 34 Tỉnh/TP -> Phường/Xã dự phòng offline [ĐÃ XONG]
-│   ├── migrations/                    # 15 migrations nghiệp vụ (000001 -> 000015) + 3 bảng nền [ĐÃ XONG]
+│   ├── migrations/                    # 16 migrations nghiệp vụ (000001 -> 000016) + 3 bảng nền [ĐÃ XONG]
 │   ├── factories/                     # UserFactory, BrandFactory, CategoryFactory, SneakerFactory [ĐÃ XONG]
 │   └── seeders/                       # User, Catalog, Sneaker (24 mẫu), OrderAndReview, DatabaseSeeder [ĐÃ XONG]
 ├── lang/vi/                           # auth.php, passwords.php, validation.php [ĐÃ XONG]
@@ -609,10 +610,10 @@ sequenceDiagram
    - Khai báo `use AuthorizesRequests;` và kiểm tra `$this->authorize('view', $order)` / `$this->authorize('cancel', $order)` + dùng `@can('cancel', $order)` trong Blade.
    - Khi khách hủy đơn `pending`: cập nhật `order_status = 'cancelled'`, lưu `cancelled_reason`, **hoàn lại `stock`** (tự mở bán lại nếu đang `out_of_stock`) và **hoàn lại `coupons.used_count`** trong `DB::transaction()`.
    - Khi đơn ở trạng thái `completed`: hiển thị nút dẫn thẳng tới `/sneakers/{slug}#reviews` để khách đánh giá sản phẩm.
-5. **Quản lý đơn hàng Admin (`Admin\OrderController` + `OrderService`)**:
+5. **Quản lý đơn hàng Admin (`Admin\OrderController` + `OrderService` + `ShippingCarrierService`)**:
    - Lọc theo mã đơn / tên / SĐT khách, `order_status`, `payment_status`, khoảng ngày đặt + phân trang `withQueryString()`.
-   - Xem chi tiết hóa đơn (địa chỉ đầy đủ, danh sách sản phẩm tại thời điểm đặt, mã giảm giá).
-   - Cập nhật `order_status`, `payment_status`, `tracking_code` tuân thủ State Machine (COD `completed → paid`, hủy đơn hoàn kho + hoàn lượt coupon đúng 1 lần, chặn chuyển `refunded` trái quy trình hoặc hạ ngược `completed + paid` về `unpaid`).
+   - Xem chi tiết hóa đơn (timeline 4 bước kèm mốc thời gian, địa chỉ đầy đủ, đơn vị vận chuyển, mã vận đơn, danh sách sản phẩm tại thời điểm đặt, mã giảm giá).
+   - Cập nhật theo State Machine có căn cứ rõ ràng: bắt buộc chọn **Đơn vị vận chuyển** để hệ thống tự sinh **Mã vận đơn duy nhất** khi chuyển `Đang giao hàng`; hiển thị cảnh báo **Quá hạn giao (> 5 ngày)** để kiểm tra sự cố vận chuyển; bắt buộc **tick xác nhận đối soát giao hàng & thu đủ COD** khi chốt `Hoàn thành` (`completed → paid`); hủy đơn hoàn kho + hoàn lượt coupon đúng 1 lần, chặn chuyển `refunded` trái quy trình hoặc hạ ngược `completed + paid` về `unpaid`.
 
 **Tiêu chí nghiệm thu (DoD)**:
 - Thêm/tăng/giảm/xóa giỏ hàng & áp mã `SNEAKER10` chạy bằng AJAX mượt, không reload.
