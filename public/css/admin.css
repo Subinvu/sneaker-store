@@ -19,6 +19,18 @@ body.sh-admin-body {
   color: #f9fafb;
 }
 
+@media (min-width: 992px) {
+  aside.admin-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    align-self: flex-start;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  }
+}
+
 .admin-content {
   width: calc(100% - var(--sh-sidebar-w));
   min-width: 0;
@@ -28,6 +40,7 @@ body.sh-admin-body {
   .admin-sidebar {
     width: 100%;
     position: static;
+    height: auto;
   }
   .admin-content {
     width: 100%;

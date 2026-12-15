@@ -6,7 +6,7 @@
     </div>
 </div>
 
-<nav class="nav flex-column gap-1 flex-grow-1">
+<nav class="nav flex-column flex-nowrap gap-1 flex-grow-1">
     <a class="nav-link d-flex align-items-center {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
        href="{{ route('admin.dashboard') }}">
         <i class="bi bi-speedometer2 me-2"></i> Tổng quan
