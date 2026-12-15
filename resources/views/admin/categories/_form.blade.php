@@ -10,7 +10,7 @@
             label="Tên danh mục"
             :value="$category?->name ?? ''"
             :required="true"
-            placeholder="Ví dụ: Lifestyle, Running, Basketball..."
+            placeholder="Nhập tên danh mục"
             maxlength="120"
         />
     </div>
@@ -21,7 +21,7 @@
             label="Đường dẫn (Slug)"
             :value="$category?->slug ?? ''"
             placeholder="Để trống sẽ tự tạo từ tên danh mục"
-            help="Chỉ dùng chữ thường không dấu, số và dấu gạch ngang (ví dụ: running-shoes)."
+            help="Chỉ dùng chữ thường không dấu, số và dấu gạch ngang."
             maxlength="140"
         />
     </div>

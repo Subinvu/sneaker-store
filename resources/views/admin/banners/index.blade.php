@@ -81,7 +81,7 @@
                         <th>Nội dung & Liên kết</th>
                         <th style="width: 165px;">Vị trí</th>
                         <th class="text-center" style="width: 86px;">Thứ tự</th>
-                        <th style="width: 165px;">Hiển thị (AJAX)</th>
+                        <th style="width: 165px;">Hiển thị</th>
                         <th class="text-end" style="width: 88px;">Thao tác</th>
                     </tr>
                 </thead>

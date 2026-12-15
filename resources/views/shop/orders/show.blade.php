@@ -76,6 +76,33 @@
             </div>
         </div>
 
+        @if(!empty($vietQrUrl))
+            <div class="bg-white border rounded-4 p-4 mb-4">
+                <div class="row g-4 align-items-center">
+                    <div class="col-md-4 text-center">
+                        <img src="{{ $vietQrUrl }}"
+                             alt="Mã VietQR thanh toán {{ $order->order_code }}"
+                             class="img-fluid rounded-3 border p-2 bg-white"
+                             style="max-width: 210px;">
+                    </div>
+                    <div class="col-md-8">
+                        <div class="sh-eyebrow mb-1">Chuyển khoản VietQR</div>
+                        <h2 class="h6 fw-bold mb-2">Thông tin thanh toán cho đơn {{ $order->order_code }}</h2>
+                        <ul class="list-unstyled small d-flex flex-column gap-1 mb-3">
+                            <li><span class="text-muted">Ngân hàng:</span> <strong>{{ $bankInfo['bank_name'] ?? 'MB Bank (Ngân hàng Quân đội)' }}</strong></li>
+                            <li><span class="text-muted">Số tài khoản:</span> <strong class="font-monospace">{{ $bankInfo['account_no'] ?? '0901234567' }}</strong></li>
+                            <li><span class="text-muted">Chủ tài khoản:</span> <strong>{{ $bankInfo['account_name'] ?? 'SNEAKERHUB VN' }}</strong></li>
+                            <li><span class="text-muted">Số tiền:</span> <strong class="sh-price">{{ number_format((int) $order->total_amount, 0, ',', '.') }} ₫</strong></li>
+                            <li><span class="text-muted">Nội dung CK:</span> <strong class="font-monospace">Thanh toan {{ $order->order_code }}</strong></li>
+                        </ul>
+                        <div class="small text-muted">
+                            Hệ thống sẽ xác nhận thanh toán trong ít phút sau khi nhận được giao dịch.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         <div class="bg-white border rounded-4 overflow-hidden">
             <div class="px-4 py-3 border-bottom">
                 <h2 class="h6 fw-bold mb-0">Sản phẩm đã đặt ({{ $order->items->sum('quantity') }} đôi)</h2>
@@ -191,12 +218,12 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">
-                        <label for="cancelled_reason" class="form-label small fw-medium mb-1">Lý do hủy đơn (tùy chọn)</label>
+                        <label for="cancelled_reason" class="form-label small fw-medium mb-1">Lý do hủy đơn</label>
                         <textarea id="cancelled_reason"
                                   name="cancelled_reason"
                                   rows="3"
                                   class="form-control"
-                                  placeholder="VD: Muốn đổi sang size khác hoặc thay đổi địa chỉ nhận hàng...">{{ old('cancelled_reason') }}</textarea>
+                                  placeholder="Nhập lý do hủy đơn hàng nếu có...">{{ old('cancelled_reason') }}</textarea>
                     </div>
                     <div class="modal-footer border-top">
                         <button type="button" class="btn btn-sm btn-sh-outline" data-bs-dismiss="modal">Giữ lại đơn</button>

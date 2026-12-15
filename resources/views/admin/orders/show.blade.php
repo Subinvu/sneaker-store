@@ -100,7 +100,7 @@
             <div class="admin-card overflow-hidden">
                 <div class="px-3 px-md-4 py-3 border-bottom d-flex justify-content-between align-items-center">
                     <h2 class="h6 fw-semibold mb-0">Sản phẩm đã đặt ({{ $order->items->sum('quantity') }} đôi)</h2>
-                    <span class="small text-muted">Dữ liệu lưu snapshot tại thời điểm đặt</span>
+                    <span class="small text-muted">Thông tin &amp; đơn giá tại thời điểm đặt hàng</span>
                 </div>
 
                 <div class="table-responsive">
@@ -287,9 +287,10 @@
                                     name="payment_status"
                                     class="form-select @error('payment_status') is-invalid @enderror"
                                     required>
-                                <option value="unpaid" @selected(old('payment_status', $order->payment_status) === 'unpaid')>Chưa thanh toán</option>
+                                @if(!($isCompleted && $order->payment_status === 'paid'))
+                                    <option value="unpaid" @selected(old('payment_status', $order->payment_status) === 'unpaid')>Chưa thanh toán</option>
+                                @endif
                                 <option value="paid" @selected(old('payment_status', $order->payment_status) === 'paid')>Đã thanh toán</option>
-                                <option value="refunded" @selected(old('payment_status', $order->payment_status) === 'refunded')>Đã hoàn tiền</option>
                             </select>
                             @error('payment_status')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -299,7 +300,7 @@
                         <x-input name="tracking_code"
                                  label="Mã vận đơn"
                                  :value="$order->tracking_code"
-                                 placeholder="VD: GHN-882910293"
+                                 placeholder="Nhập mã vận đơn"
                                  maxlength="64" />
 
                         <div class="mb-3 {{ old('order_status', $order->order_status) === 'cancelled' ? '' : 'd-none' }}"
@@ -316,15 +317,6 @@
                             @error('cancelled_reason')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-                        </div>
-
-                        <div class="p-3 rounded bg-light border small text-muted mb-3">
-                            <div class="fw-semibold text-dark mb-1">Quy tắc nghiệp vụ tự động:</div>
-                            <ul class="mb-0 ps-3">
-                                <li>Chỉ chuyển tiến theo quy trình: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành.</li>
-                                <li>Đơn <strong>COD</strong> khi chuyển <strong>Hoàn thành</strong> sẽ tự động đánh dấu <strong>Đã thanh toán</strong>.</li>
-                                <li>Khi chọn <strong>Đã hủy</strong>, tồn kho biến thể được hoàn lại tự động 1 lần; đơn đã thanh toán tự động chuyển <strong>Đã hoàn tiền</strong>.</li>
-                            </ul>
                         </div>
 
                         <button type="submit" class="btn btn-sh-primary w-100">

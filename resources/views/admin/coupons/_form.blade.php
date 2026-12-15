@@ -14,7 +14,7 @@
             label="Mã giảm giá"
             :value="$coupon?->code ?? ''"
             :required="true"
-            placeholder="Ví dụ: SNEAKER10, GIAM200K..."
+            placeholder="Nhập mã giảm giá (chữ in hoa, không dấu)"
             help="Tự động chuyển sang chữ in hoa; chỉ gồm chữ cái không dấu, số, - hoặc _."
             maxlength="50"
             class="text-uppercase"
@@ -49,7 +49,7 @@
                    min="1"
                    max="{{ $discountType === 'percent' ? 100 : 999999999 }}"
                    class="form-control @error('discount_value') is-invalid @enderror"
-                   placeholder="{{ $discountType === 'percent' ? 'Ví dụ: 10' : 'Ví dụ: 200000' }}"
+                   placeholder="{{ $discountType === 'percent' ? 'Nhập phần trăm giảm (1–100)' : 'Nhập số tiền giảm (₫)' }}"
                    required>
             <span id="discount-value-unit" class="input-group-text bg-light fw-semibold">
                 {{ $discountType === 'percent' ? '%' : '₫' }}
@@ -198,7 +198,7 @@
             if (valueUnit) valueUnit.textContent = isPercent ? '%' : '₫';
             if (valueInput) {
                 valueInput.max = isPercent ? '100' : '999999999';
-                valueInput.placeholder = isPercent ? 'Ví dụ: 10' : 'Ví dụ: 200000';
+                valueInput.placeholder = isPercent ? 'Nhập phần trăm giảm (1–100)' : 'Nhập số tiền giảm (₫)';
             }
             if (valueHelp) {
                 valueHelp.textContent = isPercent

@@ -56,7 +56,7 @@
                      label="Tên sản phẩm Sneaker"
                      :value="$sneaker->name"
                      :required="true"
-                     placeholder="VD: Nike Air Force 1 '07 Triple White" />
+                     placeholder="Nhập tên sản phẩm Sneaker" />
 
             <div class="row g-3 mb-3">
                 <div class="col-md-5">
@@ -89,13 +89,13 @@
                     <x-input name="silhouette"
                              label="Dòng giày (Silhouette)"
                              :value="$sneaker->silhouette"
-                             placeholder="VD: Air Force 1, Dunk Low, Samba" />
+                             placeholder="Nhập tên dòng giày" />
                 </div>
                 <div class="col-md-6">
                     <x-input name="upper_material"
                              label="Chất liệu thân giày"
                              :value="$sneaker->upper_material"
-                             placeholder="VD: Da thật cao cấp, Vải lưới Mesh..." />
+                             placeholder="Nhập chất liệu thân giày" />
                 </div>
             </div>
 
@@ -301,7 +301,7 @@
             <div class="row g-3 mb-3">
                 <div class="col-md-6">
                     <label for="gallery_color_id" class="form-label fw-medium small text-dark mb-1">
-                        Gắn màu cho ảnh mới tải lên (tùy chọn)
+                        Gắn màu cho ảnh mới tải lên
                     </label>
                     <select id="gallery_color_id"
                             name="gallery_color_id"
@@ -320,14 +320,14 @@
 
                 <div class="col-md-6">
                     <label for="gallery_caption" class="form-label fw-medium small text-dark mb-1">
-                        Chú thích ảnh mới (tùy chọn)
+                        Chú thích ảnh mới
                     </label>
                     <input type="text"
                            id="gallery_caption"
                            name="gallery_caption"
                            value="{{ old('gallery_caption') }}"
                            class="form-control form-control-sm @error('gallery_caption') is-invalid @enderror"
-                           placeholder="VD: Góc nghiêng, Chi tiết đế giày...">
+                           placeholder="Nhập chú thích cho ảnh">
                     @error('gallery_caption')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
@@ -399,7 +399,7 @@
                      :required="true"
                      min="1000"
                      step="1000"
-                     placeholder="VD: 2990000" />
+                     placeholder="Nhập giá gốc (VNĐ)" />
 
             <x-input name="sale_price"
                      type="number"

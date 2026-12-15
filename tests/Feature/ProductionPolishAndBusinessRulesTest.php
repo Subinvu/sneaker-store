@@ -1,0 +1,494 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Color;
+use App\Models\Coupon;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Review;
+use App\Models\Size;
+use App\Models\Sneaker;
+use App\Models\SneakerVariant;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ProductionPolishAndBusinessRulesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createCatalogFixture(int $stock = 5): array
+    {
+        $brand = Brand::factory()->create(['name' => 'Nike', 'slug' => 'nike']);
+        $category = Category::factory()->create(['name' => 'Lifestyle', 'slug' => 'lifestyle']);
+        $color = Color::create(['name' => 'Trắng', 'slug' => 'trang', 'hex_code' => '#FFFFFF']);
+        $size = Size::create([
+            'eu_size' => '42',
+            'us_size' => '8.5',
+            'uk_size' => '7.5',
+            'foot_length_cm' => 26.5,
+            'sort_order' => 7,
+        ]);
+
+        $sneaker = Sneaker::factory()->create([
+            'brand_id' => $brand->id,
+            'category_id' => $category->id,
+            'name' => 'Nike Air Force 1 Low White',
+            'slug' => 'nike-air-force-1-low-white',
+            'style_code' => 'CW2288-111',
+            'price' => 2500000,
+            'sale_price' => null,
+            'status' => 'active',
+        ]);
+
+        $variant = SneakerVariant::create([
+            'sneaker_id' => $sneaker->id,
+            'color_id' => $color->id,
+            'size_id' => $size->id,
+            'sku' => 'CW2288-111-TRA-42',
+            'stock' => $stock,
+            'is_active' => true,
+        ]);
+
+        return compact('brand', 'category', 'color', 'size', 'sneaker', 'variant');
+    }
+
+    public function test_production_ui_has_no_academic_technical_or_hardcoded_demo_copy(): void
+    {
+        $fixture = $this->createCatalogFixture(5);
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create([
+            'role' => 'customer',
+            'address' => '256 Nguyễn Văn Cừ, Quận 5, TP.HCM',
+        ]);
+
+        // Footer trang chủ không lộ thông tin học phần / HUIT / tech stack
+        $this->get(route('shop.home'))
+            ->assertOk()
+            ->assertDontSee('Thông tin học phần')
+            ->assertDontSee('HUIT')
+            ->assertDontSee('Laravel 12 · Bootstrap 5 · MySQL');
+
+        // Giỏ hàng không hiển thị VD: SNEAKER10
+        $this->actingAs($customer)
+            ->postJson(route('shop.cart.add'), [
+                'variant_id' => $fixture['variant']->id,
+                'quantity' => 1,
+            ])->assertOk();
+
+        $this->actingAs($customer)
+            ->get(route('shop.cart.index'))
+            ->assertOk()
+            ->assertDontSee('VD: SNEAKER10');
+
+        // Checkout không có dòng 34 Tỉnh, không có (tùy chọn), không có CSDL, không tự điền cứng địa chỉ 3 cấp cũ
+        $this->actingAs($customer)
+            ->get(route('shop.checkout.index'))
+            ->assertOk()
+            ->assertDontSee('34 Tỉnh / Thành phố')
+            ->assertDontSee('Đơn vị hành chính Việt Nam mới')
+            ->assertDontSee('giao dịch CSDL')
+            ->assertDontSee('(tùy chọn)')
+            ->assertDontSee('256 Nguyễn Văn Cừ');
+
+        // Admin Dashboard & Banners không lộ nhãn SQL / AJAX
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertDontSee('SQL Aggregate')
+            ->assertDontSee('GROUP BY · HAVING')
+            ->assertDontSee('LEFT JOIN · IS NULL')
+            ->assertDontSee('Chart.js');
+
+        $this->actingAs($admin)
+            ->get(route('admin.banners.index'))
+            ->assertOk()
+            ->assertDontSee('Hiển thị (AJAX)');
+    }
+
+    public function test_vietqr_is_shown_on_customer_order_detail_until_paid_or_cancelled(): void
+    {
+        $fixture = $this->createCatalogFixture(5);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $order = Order::create([
+            'order_code' => 'SNK-20261215-0099',
+            'user_id' => $customer->id,
+            'customer_name' => $customer->name,
+            'customer_phone' => '0901234567',
+            'customer_email' => $customer->email,
+            'province' => 'Thành phố Hồ Chí Minh',
+            'ward' => 'Phường Tây Thạnh',
+            'address_detail' => '140 Lê Trọng Tấn',
+            'subtotal' => 2500000,
+            'discount_amount' => 0,
+            'shipping_fee' => 0,
+            'total_amount' => 2500000,
+            'payment_method' => 'bank_transfer',
+            'payment_status' => 'unpaid',
+            'order_status' => 'pending',
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'sneaker_id' => $fixture['sneaker']->id,
+            'variant_id' => $fixture['variant']->id,
+            'sneaker_name_snapshot' => $fixture['sneaker']->name,
+            'sku_snapshot' => $fixture['variant']->sku,
+            'color_snapshot' => 'Trắng',
+            'size_snapshot' => '42',
+            'unit_price' => 2500000,
+            'quantity' => 1,
+            'line_total' => 2500000,
+        ]);
+
+        // Khi chưa thanh toán -> hiện mã VietQR ngay tại trang chi tiết đơn hàng của khách
+        $this->actingAs($customer)
+            ->get(route('shop.orders.show', $order))
+            ->assertOk()
+            ->assertSee('https://img.vietqr.io/image/', false)
+            ->assertDontSee('(tùy chọn)');
+
+        // Khi đã thanh toán -> ẩn khối VietQR
+        $order->update(['payment_status' => 'paid']);
+        $this->actingAs($customer)
+            ->get(route('shop.orders.show', $order))
+            ->assertOk()
+            ->assertDontSee('https://img.vietqr.io/image/', false);
+
+        // Khi đơn đã hủy (dù chưa thanh toán) -> cũng ẩn VietQR
+        $order->update(['payment_status' => 'unpaid', 'order_status' => 'cancelled']);
+        $this->actingAs($customer)
+            ->get(route('shop.orders.show', $order))
+            ->assertOk()
+            ->assertDontSee('https://img.vietqr.io/image/', false);
+    }
+
+    public function test_checkout_rejects_exhausted_coupon_and_cancel_restores_coupon_and_stock_status(): void
+    {
+        $fixture = $this->createCatalogFixture(1);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $coupon = Coupon::create([
+            'code' => 'LAST1',
+            'discount_type' => 'fixed',
+            'discount_value' => 200000,
+            'min_order_amount' => 1000000,
+            'usage_limit' => 1,
+            'used_count' => 0,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($customer)
+            ->postJson(route('shop.cart.add'), [
+                'variant_id' => $fixture['variant']->id,
+                'quantity' => 1,
+            ])->assertOk();
+
+        $this->actingAs($customer)
+            ->postJson(route('shop.cart.coupon'), ['code' => 'LAST1'])
+            ->assertOk();
+
+        // Giả lập mã vừa hết lượt ngay trước lúc bấm đặt hàng -> phải chặn và KHÔNG tạo đơn nguyên giá
+        $coupon->update(['used_count' => 1]);
+
+        $this->actingAs($customer)->post(route('shop.checkout.store'), [
+            'customer_name' => 'Nguyễn Khách',
+            'customer_phone' => '0909123456',
+            'province' => 'Thành phố Hồ Chí Minh',
+            'ward' => 'Phường Tây Thạnh',
+            'address_detail' => '140 Lê Trọng Tấn',
+            'payment_method' => 'cod',
+        ])->assertRedirect(route('shop.cart.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseCount('orders', 0);
+
+        // Mở lại 1 lượt, áp mã và đặt mua đôi cuối cùng -> sneaker tự chuyển out_of_stock
+        $coupon->update(['used_count' => 0]);
+        $this->actingAs($customer)
+            ->postJson(route('shop.cart.coupon'), ['code' => 'LAST1'])
+            ->assertOk();
+
+        $this->actingAs($customer)->post(route('shop.checkout.store'), [
+            'customer_name' => 'Nguyễn Khách',
+            'customer_phone' => '0909123456',
+            'province' => 'Thành phố Hồ Chí Minh',
+            'ward' => 'Phường Tây Thạnh',
+            'address_detail' => '140 Lê Trọng Tấn',
+            'payment_method' => 'cod',
+        ])->assertRedirect();
+
+        $order = Order::firstOrFail();
+        $this->assertSame(0, $fixture['variant']->fresh()->stock);
+        $this->assertSame('out_of_stock', $fixture['sneaker']->fresh()->status);
+        $this->assertSame(1, $coupon->fresh()->used_count);
+
+        // PLP vẫn hiển thị mẫu giày kèm nhãn HẾT HÀNG
+        $this->get(route('shop.products.index'))
+            ->assertOk()
+            ->assertSee($fixture['sneaker']->name)
+            ->assertSee('HẾT HÀNG');
+
+        // Hủy đơn -> hoàn kho, khôi phục sneaker active và hoàn lại lượt dùng coupon
+        $this->actingAs($customer)
+            ->post(route('shop.orders.cancel', $order))
+            ->assertRedirect(route('shop.orders.show', $order));
+
+        $this->assertSame(1, $fixture['variant']->fresh()->stock);
+        $this->assertSame('active', $fixture['sneaker']->fresh()->status);
+        $this->assertSame(0, $coupon->fresh()->used_count);
+    }
+
+    public function test_locked_user_is_forced_out_on_shop_and_ajax_routes(): void
+    {
+        $fixture = $this->createCatalogFixture(5);
+        $lockedCustomer = User::factory()->create([
+            'role' => 'customer',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($lockedCustomer)
+            ->get(route('shop.orders.index'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+
+        $this->actingAs($lockedCustomer)
+            ->postJson(route('shop.wishlist.toggle', $fixture['sneaker']->id))
+            ->assertForbidden()
+            ->assertJson(['ok' => false]);
+    }
+
+    public function test_strict_verified_purchase_review_blocks_non_buyers_and_warns_hidden_reviews(): void
+    {
+        $fixture = $this->createCatalogFixture(5);
+        $nonBuyer = User::factory()->create(['role' => 'customer']);
+        $buyer = User::factory()->create(['role' => 'customer']);
+
+        // Người chưa mua bị chặn gửi đánh giá và không thấy form trên PDP
+        $this->actingAs($nonBuyer)
+            ->get(route('shop.products.show', $fixture['sneaker']->slug))
+            ->assertOk()
+            ->assertSee('Chỉ khách hàng đã mua và hoàn thành đơn hàng')
+            ->assertDontSee('Gửi đánh giá');
+
+        $this->actingAs($nonBuyer)
+            ->post(route('shop.reviews.store', $fixture['sneaker']->id), [
+                'rating' => 5,
+                'comment' => 'Chưa mua nhưng thử đánh giá',
+            ])
+            ->assertRedirect(route('shop.products.show', $fixture['sneaker']->slug) . '#reviews')
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseCount('reviews', 0);
+
+        // Người có đơn completed được đánh giá; nếu bị ẩn thì thấy cảnh báo chờ duyệt
+        $order = Order::create([
+            'order_code' => 'SNK-20261215-0100',
+            'user_id' => $buyer->id,
+            'customer_name' => $buyer->name,
+            'customer_phone' => '0901234567',
+            'province' => 'Thành phố Hồ Chí Minh',
+            'ward' => 'Phường Tây Thạnh',
+            'address_detail' => '140 Lê Trọng Tấn',
+            'subtotal' => 2500000,
+            'discount_amount' => 0,
+            'shipping_fee' => 0,
+            'total_amount' => 2500000,
+            'payment_method' => 'cod',
+            'payment_status' => 'paid',
+            'order_status' => 'completed',
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'sneaker_id' => $fixture['sneaker']->id,
+            'variant_id' => $fixture['variant']->id,
+            'sneaker_name_snapshot' => $fixture['sneaker']->name,
+            'sku_snapshot' => $fixture['variant']->sku,
+            'color_snapshot' => 'Trắng',
+            'size_snapshot' => '42',
+            'unit_price' => 2500000,
+            'quantity' => 1,
+            'line_total' => 2500000,
+        ]);
+
+        $this->actingAs($buyer)
+            ->post(route('shop.reviews.store', $fixture['sneaker']->id), [
+                'rating' => 5,
+                'fit_feedback' => 'true_to_size',
+                'comment' => 'Đôi giày rất tốt.',
+            ])
+            ->assertSessionHas('ok');
+
+        $review = Review::firstOrFail();
+        $review->update(['is_approved' => false]);
+
+        $this->actingAs($buyer)
+            ->get(route('shop.products.show', $fixture['sneaker']->slug))
+            ->assertOk()
+            ->assertSee('đang tạm ẩn và chờ kiểm duyệt hiển thị');
+    }
+
+    public function test_profile_deletion_blocks_admin_and_customer_with_active_orders(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        // Admin không được tự xóa trên /profile
+        $this->actingAs($admin)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertDontSee('Xóa tài khoản của tôi');
+
+        $this->actingAs($admin)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('error');
+
+        $this->assertNotNull($admin->fresh());
+
+        // Khách đang có đơn pending không được xóa tài khoản
+        $order = Order::create([
+            'order_code' => 'SNK-20261215-0101',
+            'user_id' => $customer->id,
+            'customer_name' => $customer->name,
+            'customer_phone' => '0901234567',
+            'province' => 'Thành phố Hồ Chí Minh',
+            'ward' => 'Phường Tây Thạnh',
+            'address_detail' => '140 Lê Trọng Tấn',
+            'subtotal' => 2500000,
+            'discount_amount' => 0,
+            'shipping_fee' => 0,
+            'total_amount' => 2500000,
+            'payment_method' => 'cod',
+            'payment_status' => 'unpaid',
+            'order_status' => 'pending',
+        ]);
+
+        $this->actingAs($customer)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('error');
+
+        $this->assertNotNull($customer->fresh());
+
+        // Sau khi đơn đã completed -> được phép xóa tài khoản bình thường
+        $order->update(['order_status' => 'completed', 'payment_status' => 'paid']);
+
+        $this->actingAs($customer)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect('/');
+
+        $this->assertNull($customer->fresh());
+    }
+
+    public function test_admin_payment_guards_dashboard_revenue_sync_and_cart_qty_cap(): void
+    {
+        $fixture = $this->createCatalogFixture(15);
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        // 1. Giới hạn tối đa 10 đôi mỗi phiên bản ở cả add & update (và không dùng cụm "trong kho")
+        $this->actingAs($customer)
+            ->postJson(route('shop.cart.add'), [
+                'variant_id' => $fixture['variant']->id,
+                'quantity' => 11,
+            ])
+            ->assertUnprocessable();
+
+        $this->actingAs($customer)
+            ->postJson(route('shop.cart.add'), [
+                'variant_id' => $fixture['variant']->id,
+                'quantity' => 6,
+            ])->assertOk();
+
+        $this->actingAs($customer)
+            ->postJson(route('shop.cart.add'), [
+                'variant_id' => $fixture['variant']->id,
+                'quantity' => 5,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonFragment(['ok' => false]);
+
+        // Khi tồn kho giảm xuống thấp hơn số trong giỏ -> /checkout chặn và đẩy về /cart
+        $fixture['variant']->update(['stock' => 2]);
+        $this->actingAs($customer)
+            ->get(route('shop.checkout.index'))
+            ->assertRedirect(route('shop.cart.index'))
+            ->assertSessionHas('error');
+
+        // 2. Chặn cập nhật payment_status bất hợp lý ở Admin
+        $order = Order::create([
+            'order_code' => 'SNK-20261215-0102',
+            'user_id' => $customer->id,
+            'customer_name' => $customer->name,
+            'customer_phone' => '0901234567',
+            'province' => 'Thành phố Hồ Chí Minh',
+            'ward' => 'Phường Tây Thạnh',
+            'address_detail' => '140 Lê Trọng Tấn',
+            'subtotal' => 2500000,
+            'discount_amount' => 300000,
+            'shipping_fee' => 0,
+            'total_amount' => 2200000,
+            'payment_method' => 'bank_transfer',
+            'payment_status' => 'paid',
+            'order_status' => 'completed',
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'sneaker_id' => $fixture['sneaker']->id,
+            'variant_id' => $fixture['variant']->id,
+            'sneaker_name_snapshot' => $fixture['sneaker']->name,
+            'sku_snapshot' => $fixture['variant']->sku,
+            'color_snapshot' => 'Trắng',
+            'size_snapshot' => '42',
+            'unit_price' => 2500000,
+            'quantity' => 1,
+            'line_total' => 2500000,
+        ]);
+
+        // Không cho chuyển refunded khi đơn không hủy
+        $this->actingAs($admin)
+            ->put(route('admin.orders.update', $order), [
+                'order_status' => 'completed',
+                'payment_status' => 'refunded',
+            ])
+            ->assertSessionHas('error');
+
+        // Không cho hạ đơn completed + paid về unpaid
+        $this->actingAs($admin)
+            ->put(route('admin.orders.update', $order), [
+                'order_status' => 'completed',
+                'payment_status' => 'unpaid',
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertSame('paid', $order->fresh()->payment_status);
+
+        // 3. Dashboard: doanh thu 14 ngày khớp với total_amount sau giảm giá (2.200.000) & bỏ qua sản phẩm đã xóa mềm ở cảnh báo tồn kho
+        $trashedSneaker = Sneaker::factory()->create(['name' => 'Giày Xóa Mềm Tồn Thấp', 'status' => 'active']);
+        SneakerVariant::create([
+            'sneaker_id' => $trashedSneaker->id,
+            'color_id' => $fixture['color']->id,
+            'size_id' => $fixture['size']->id,
+            'sku' => 'TRASHED-LOW-42',
+            'stock' => 1,
+            'is_active' => true,
+        ]);
+        $trashedSneaker->delete();
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertViewHas('totalRevenue', 2200000)
+            ->assertViewHas('revenue14DaysTotal', 2200000)
+            ->assertDontSee('TRASHED-LOW-42');
+    }
+}

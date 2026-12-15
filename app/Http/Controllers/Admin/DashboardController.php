@@ -40,8 +40,9 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        // Biến thể sắp hết hàng (stock <= 3) - Eager Loading chống N+1
+        // Biến thể sắp hết hàng (stock <= 3), loại bỏ sản phẩm đã xóa mềm
         $lowStockVariants = SneakerVariant::with(['sneaker', 'color', 'size'])
+            ->whereHas('sneaker')
             ->where('stock', '<=', 3)
             ->orderBy('stock')
             ->limit(6)
@@ -54,16 +55,15 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        // [TV 3] 1. Doanh thu 14 ngày gần nhất (SUM(oi.line_total) + GROUP BY DATE(o.created_at))
+        // Doanh thu 14 ngày gần nhất (SUM(orders.total_amount) đồng bộ hoàn toàn với KPI Tổng doanh thu)
         $startDate = now()->subDays(13)->startOfDay();
         $dailyRows = DB::table('orders as o')
-            ->join('order_items as oi', 'o.id', '=', 'oi.order_id')
             ->where('o.order_status', '!=', 'cancelled')
             ->where('o.created_at', '>=', $startDate)
             ->select(
                 DB::raw('DATE(o.created_at) as order_date'),
-                DB::raw('SUM(oi.line_total) as daily_revenue'),
-                DB::raw('COUNT(DISTINCT o.id) as orders_count')
+                DB::raw('SUM(o.total_amount) as daily_revenue'),
+                DB::raw('COUNT(o.id) as orders_count')
             )
             ->groupBy(DB::raw('DATE(o.created_at)'))
             ->orderBy('order_date')

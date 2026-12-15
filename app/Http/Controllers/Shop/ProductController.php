@@ -46,7 +46,7 @@ class ProductController extends Controller
             $sort = 'newest';
         }
 
-        $query = Sneaker::active()
+        $query = Sneaker::whereIn('status', ['active', 'out_of_stock'])
             ->with([
                 'brand',
                 'category',
@@ -96,11 +96,11 @@ class ProductController extends Controller
 
         $sneakers = $query->paginate(12)->withQueryString();
 
-        $brands = Brand::withCount(['sneakers' => fn ($q) => $q->where('status', 'active')])
+        $brands = Brand::withCount(['sneakers' => fn ($q) => $q->whereIn('status', ['active', 'out_of_stock'])])
             ->orderBy('name')
             ->get();
 
-        $categories = Category::withCount(['sneakers' => fn ($q) => $q->where('status', 'active')])
+        $categories = Category::withCount(['sneakers' => fn ($q) => $q->whereIn('status', ['active', 'out_of_stock'])])
             ->orderBy('name')
             ->get();
 

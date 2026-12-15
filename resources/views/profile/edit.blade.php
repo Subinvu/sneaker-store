@@ -22,8 +22,8 @@
         <div class="d-flex flex-column gap-4">
             {{-- 1. Thông tin cá nhân (name, email, phone, address) --}}
             <div class="bg-white border rounded-4 p-4">
-                <h2 class="h6 fw-bold mb-1">Thông tin cá nhân & Địa chỉ giao hàng mặc định</h2>
-                <p class="text-muted small mb-4">Số điện thoại và địa chỉ giúp tự điền nhanh hơn khi bạn đặt hàng.</p>
+                <h2 class="h6 fw-bold mb-1">Thông tin cá nhân</h2>
+                <p class="text-muted small mb-4">Cập nhật họ tên, email, số điện thoại và địa chỉ liên hệ của bạn.</p>
 
                 <form id="send-verification" method="POST" action="{{ route('verification.send') }}">
                     @csrf
@@ -41,10 +41,10 @@
                             <x-input name="email" type="email" label="Email" :value="$user->email" autocomplete="username" required />
                         </div>
                         <div class="col-md-6">
-                            <x-input name="phone" label="Số điện thoại" :value="$user->phone" placeholder="VD: 0912345678" autocomplete="tel" />
+                            <x-input name="phone" label="Số điện thoại" :value="$user->phone" placeholder="Nhập số điện thoại" autocomplete="tel" />
                         </div>
                         <div class="col-md-6">
-                            <x-input name="address" label="Địa chỉ mặc định" :value="$user->address" placeholder="Số nhà, tên đường, phường/quận..." autocomplete="street-address" />
+                            <x-input name="address" label="Địa chỉ liên hệ" :value="$user->address" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành phố..." autocomplete="street-address" />
                         </div>
                     </div>
 
@@ -142,21 +142,24 @@
                 </form>
             </div>
 
-            {{-- 3. Xóa tài khoản --}}
-            <div class="bg-white border rounded-4 p-4">
-                <h2 class="h6 fw-bold text-danger mb-1">Xóa tài khoản</h2>
-                <p class="text-muted small mb-3">
-                    Sau khi xóa tài khoản, bạn sẽ đăng xuất ngay và không thể khôi phục thông tin đăng nhập. Vui lòng nhập mật khẩu để xác nhận.
-                </p>
+            {{-- 3. Xóa tài khoản (chỉ áp dụng cho khách hàng) --}}
+            @if(! $user->isAdmin())
+                <div class="bg-white border rounded-4 p-4">
+                    <h2 class="h6 fw-bold text-danger mb-1">Xóa tài khoản</h2>
+                    <p class="text-muted small mb-3">
+                        Sau khi xóa tài khoản, bạn sẽ đăng xuất ngay và không thể khôi phục thông tin đăng nhập. Vui lòng nhập mật khẩu để xác nhận.
+                    </p>
 
-                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
-                    <i class="bi bi-trash me-1"></i> Xóa tài khoản của tôi
-                </button>
-            </div>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
+                        <i class="bi bi-trash me-1"></i> Xóa tài khoản của tôi
+                    </button>
+                </div>
+            @endif
         </div>
     </section>
 
     {{-- Modal xác nhận xóa tài khoản --}}
+    @if(! $user->isAdmin())
     <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <form method="POST" action="{{ route('profile.destroy') }}" class="modal-content rounded-4 border-0 shadow">
@@ -196,6 +199,7 @@
             </form>
         </div>
     </div>
+    @endif
 @endsection
 
 @if($errors->userDeletion->isNotEmpty())

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Sneaker;
 use App\Models\SneakerVariant;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +70,7 @@ class OrderService
                 if ($variant->stock < $qty) {
                     $sizeLabel = $variant->size->eu_size ?? '-';
                     throw new RuntimeException(
-                        "Sản phẩm {$variant->sneaker->name} (Size EU {$sizeLabel}) chỉ còn {$variant->stock} đôi trong kho."
+                        "Sản phẩm {$variant->sneaker->name} (Size EU {$sizeLabel}) hiện chỉ còn {$variant->stock} đôi."
                     );
                 }
 
@@ -85,18 +86,24 @@ class OrderService
                 ];
             }
 
-            // Kiểm tra lại Coupon lần 2 bên trong transaction (chống vượt usage_limit khi đặt đồng thời)
+            // Kiểm tra lại Coupon lần 2 bên trong transaction (chống vượt usage_limit & không âm thầm tính giá gốc)
             $coupon = null;
             $discountAmount = 0;
             if ($couponCode) {
-                $lockedCoupon = Coupon::where('code', strtoupper(trim((string) $couponCode)))
+                $normalizedCode = strtoupper(trim((string) $couponCode));
+                $lockedCoupon = Coupon::where('code', $normalizedCode)
                     ->lockForUpdate()
                     ->first();
 
-                if ($lockedCoupon && $lockedCoupon->isValidForAmount($subtotal)) {
-                    $coupon = $lockedCoupon;
-                    $discountAmount = $coupon->calculateDiscount($subtotal);
+                if (! $lockedCoupon || ! $lockedCoupon->isValidForAmount($subtotal)) {
+                    session()->forget('coupon_code');
+                    throw new RuntimeException(
+                        "Mã giảm giá {$normalizedCode} không còn hiệu lực hoặc đã hết lượt sử dụng. Vui lòng kiểm tra lại giỏ hàng."
+                    );
                 }
+
+                $coupon = $lockedCoupon;
+                $discountAmount = $coupon->calculateDiscount($subtotal);
             }
 
             $shippingFee = $subtotal >= CartService::FREE_SHIPPING_THRESHOLD
@@ -126,6 +133,7 @@ class OrderService
                 'note' => $payload['note'] ?? null,
             ]);
 
+            $affectedSneakerIds = [];
             foreach ($linePayloads as $line) {
                 /** @var SneakerVariant $variant */
                 $variant = $line['variant'];
@@ -145,6 +153,19 @@ class OrderService
                 ]);
 
                 $variant->decrement('stock', $line['quantity']);
+                $affectedSneakerIds[$variant->sneaker_id] = true;
+            }
+
+            foreach (array_keys($affectedSneakerIds) as $sneakerId) {
+                $remainingStock = (int) SneakerVariant::where('sneaker_id', $sneakerId)
+                    ->where('is_active', true)
+                    ->sum('stock');
+
+                if ($remainingStock <= 0) {
+                    Sneaker::where('id', $sneakerId)
+                        ->where('status', 'active')
+                        ->update(['status' => 'out_of_stock']);
+                }
             }
 
             if ($coupon) {
@@ -178,11 +199,34 @@ class OrderService
                 throw new RuntimeException('Không thể hủy đơn hàng ở trạng thái hiện tại.');
             }
 
+            $restoredSneakerIds = [];
             foreach ($locked->items as $item) {
                 if ($item->variant_id) {
                     SneakerVariant::where('id', $item->variant_id)
                         ->increment('stock', $item->quantity);
                 }
+                if ($item->sneaker_id) {
+                    $restoredSneakerIds[$item->sneaker_id] = true;
+                }
+            }
+
+            foreach (array_keys($restoredSneakerIds) as $sneakerId) {
+                $totalStock = (int) SneakerVariant::where('sneaker_id', $sneakerId)
+                    ->where('is_active', true)
+                    ->sum('stock');
+
+                if ($totalStock > 0) {
+                    Sneaker::where('id', $sneakerId)
+                        ->where('status', 'out_of_stock')
+                        ->update(['status' => 'active']);
+                }
+            }
+
+            // Hoàn lại lượt sử dụng mã giảm giá đúng 1 lần khi đơn bị hủy
+            if ($locked->coupon_id) {
+                Coupon::where('id', $locked->coupon_id)
+                    ->where('used_count', '>', 0)
+                    ->decrement('used_count');
             }
 
             $locked->update([
@@ -220,7 +264,15 @@ class OrderService
 
         $paymentStatus = $data['payment_status'] ?? $order->payment_status;
 
-        // Quy tắc nghiệp vụ 5.1: Đơn COD khi chuyển completed -> tự động payment_status = paid
+        if ($paymentStatus === 'refunded') {
+            throw new RuntimeException('Chỉ có thể chuyển sang Đã hoàn tiền khi đơn hàng đã bị hủy.');
+        }
+
+        if ($order->order_status === 'completed' && $order->payment_status === 'paid' && $paymentStatus === 'unpaid') {
+            throw new RuntimeException('Không thể chuyển đơn hàng đã hoàn thành về trạng thái Chưa thanh toán.');
+        }
+
+        // Quy tắc nghiệp vụ: Đơn COD khi chuyển completed -> tự động payment_status = paid
         if ($order->payment_method === 'cod' && $newStatus === 'completed') {
             $paymentStatus = 'paid';
         }

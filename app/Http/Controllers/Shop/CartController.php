@@ -32,20 +32,21 @@ class CartController extends Controller
 
     public function add(Request $request): JsonResponse|RedirectResponse
     {
+        $maxPerItem = CartService::MAX_QTY_PER_ITEM;
         $validated = $request->validate([
             'variant_id' => ['required', 'integer', 'exists:sneaker_variants,id'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:10'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:' . $maxPerItem],
         ], [
             'variant_id.required' => 'Vui lòng chọn phiên bản màu & size giày.',
             'variant_id.exists' => 'Phiên bản sản phẩm không tồn tại.',
             'quantity.min' => 'Số lượng tối thiểu là 1.',
-            'quantity.max' => 'Mỗi lần chỉ được thêm tối đa 10 đôi.',
+            'quantity.max' => "Mỗi phiên bản chỉ được mua tối đa {$maxPerItem} đôi.",
         ]);
 
         $variant = SneakerVariant::with(['sneaker', 'color', 'size'])
             ->findOrFail($validated['variant_id']);
 
-        if (! $variant->is_active || ! $variant->sneaker || $variant->sneaker->status !== 'active') {
+        if (! $variant->is_active || ! $variant->sneaker || $variant->sneaker->status === 'draft') {
             return $this->errorResponse($request, 'Sản phẩm này hiện ngừng kinh doanh.');
         }
 
@@ -54,12 +55,16 @@ class CartController extends Controller
         $newQty = ($cart[$key]['quantity'] ?? 0) + (int) $validated['quantity'];
         $sizeLabel = $variant->size->eu_size ?? '-';
 
-        if ($variant->stock <= 0) {
+        if ($variant->sneaker->status === 'out_of_stock' || $variant->stock <= 0) {
             return $this->errorResponse($request, "Size EU {$sizeLabel} hiện đã hết hàng.");
         }
 
+        if ($newQty > $maxPerItem) {
+            return $this->errorResponse($request, "Mỗi phiên bản chỉ được đặt tối đa {$maxPerItem} đôi trong giỏ hàng.");
+        }
+
         if ($newQty > $variant->stock) {
-            return $this->errorResponse($request, "Chỉ còn {$variant->stock} đôi size {$sizeLabel} trong kho.");
+            return $this->errorResponse($request, "Chỉ còn {$variant->stock} đôi size {$sizeLabel}.");
         }
 
         $cart[$key] = [
@@ -96,9 +101,15 @@ class CartController extends Controller
 
     public function update(Request $request): JsonResponse|RedirectResponse
     {
+        $maxPerItem = CartService::MAX_QTY_PER_ITEM;
         $validated = $request->validate([
             'variant_id' => ['required', 'integer'],
-            'quantity' => ['required', 'integer', 'min:0', 'max:20'],
+            'quantity' => ['required', 'integer', 'min:0', 'max:' . $maxPerItem],
+        ], [
+            'variant_id.required' => 'Thiếu mã phiên bản sản phẩm.',
+            'quantity.integer' => 'Số lượng phải là số nguyên hợp lệ.',
+            'quantity.min' => 'Số lượng không hợp lệ.',
+            'quantity.max' => "Mỗi phiên bản chỉ được đặt tối đa {$maxPerItem} đôi.",
         ]);
 
         $cart = $this->cartService->getItems();
@@ -117,12 +128,20 @@ class CartController extends Controller
             return $this->summaryResponse($request, 'Đã xóa sản phẩm khỏi giỏ hàng.', $summary);
         }
 
-        $variant = SneakerVariant::with('size')->find($validated['variant_id']);
-        if (! $variant || $qty > $variant->stock) {
-            $stock = $variant?->stock ?? 0;
+        $variant = SneakerVariant::with(['sneaker', 'size'])->find($validated['variant_id']);
+        $availableStock = ($variant && $variant->is_active && $variant->sneaker && $variant->sneaker->status === 'active')
+            ? (int) $variant->stock
+            : 0;
+
+        if (! $variant || $qty > $availableStock) {
             $size = $variant?->size?->eu_size ?? '-';
 
-            return $this->errorResponse($request, "Chỉ còn {$stock} đôi size {$size} trong kho.");
+            return $this->errorResponse(
+                $request,
+                $availableStock <= 0
+                    ? "Size EU {$size} hiện đã hết hàng."
+                    : "Chỉ còn {$availableStock} đôi size {$size}."
+            );
         }
 
         $cart[$key]['quantity'] = $qty;
@@ -193,8 +212,11 @@ class CartController extends Controller
                 'total' => $summary['total'],
                 'coupon_code' => $summary['coupon_code'],
                 'coupon_error' => $summary['coupon_error'],
+                'has_stock_issue' => $summary['has_stock_issue'],
                 'free_shipping_remaining' => $summary['free_shipping_remaining'],
                 'line_total' => $item ? ((int) $item['price'] * (int) $item['quantity']) : 0,
+                'item_stock' => $item ? (int) $item['stock'] : 0,
+                'item_stock_issue' => $item ? (bool) ($item['stock_issue'] ?? false) : false,
             ]);
         }
 

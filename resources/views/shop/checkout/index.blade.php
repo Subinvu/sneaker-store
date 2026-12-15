@@ -28,7 +28,7 @@
                                 <x-input name="customer_name" label="Họ và tên người nhận" :value="$user->name" required />
                             </div>
                             <div class="col-md-6">
-                                <x-input name="customer_phone" label="Số điện thoại" :value="$user->phone" placeholder="VD: 0912345678" required />
+                                <x-input name="customer_phone" label="Số điện thoại" :value="$user->phone" placeholder="Nhập số điện thoại người nhận" required />
                             </div>
                             <div class="col-12">
                                 <x-input name="customer_email" type="email" label="Email nhận xác nhận đơn" :value="$user->email" />
@@ -38,8 +38,8 @@
 
                     <div class="bg-white border rounded-4 p-4 mb-4">
                         <div class="mb-3">
-                            <h2 class="h6 fw-bold mb-1">2. Địa chỉ giao hàng (Đơn vị hành chính Việt Nam mới)</h2>
-                            <div class="text-muted small" id="locationApiStatus">Đang tải danh sách 34 Tỉnh / Thành phố...</div>
+                            <h2 class="h6 fw-bold mb-0">2. Địa chỉ giao hàng</h2>
+                            <div class="text-danger small mt-1 d-none" id="locationApiStatus" role="alert"></div>
                         </div>
 
                         <input type="hidden" id="provinceInput" name="province" value="{{ old('province') }}">
@@ -71,12 +71,12 @@
                             </div>
                         </div>
 
-                        <x-input name="address_detail" label="Số nhà, tên đường cụ thể" :value="$user->address" placeholder="VD: 140 Lê Trọng Tấn" required />
+                        <x-input name="address_detail" label="Số nhà, tên đường cụ thể" placeholder="Nhập số nhà, tên đường, tòa nhà..." required />
 
                         <div class="mb-0">
-                            <label for="note" class="form-label fw-medium small mb-1">Ghi chú cho đơn hàng (tùy chọn)</label>
+                            <label for="note" class="form-label fw-medium small mb-1">Ghi chú cho đơn hàng</label>
                             <textarea id="note" name="note" rows="2" class="form-control @error('note') is-invalid @enderror"
-                                      placeholder="VD: Giao giờ hành chính, gọi trước 15 phút...">{{ old('note') }}</textarea>
+                                      placeholder="Nhập ghi chú giao hàng nếu có...">{{ old('note') }}</textarea>
                             @error('note')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                     </div>
@@ -160,7 +160,7 @@
                             <i class="bi bi-lock me-1"></i> Xác nhận đặt hàng
                         </button>
                         <div class="text-center text-muted mt-2" style="font-size: 0.75rem;">
-                            Tồn kho được khóa và kiểm tra an toàn trong giao dịch CSDL.
+                            Thông tin đơn hàng và thanh toán của bạn luôn được bảo mật.
                         </div>
                     </div>
                 </div>
@@ -198,12 +198,18 @@
                 }
                 provinceSelect.appendChild(opt);
             });
-            statusText.textContent = `Đã cập nhật ${list.length} Tỉnh / Thành phố theo đơn vị hành chính mới.`;
+            if (statusText) {
+                statusText.textContent = '';
+                statusText.classList.add('d-none');
+            }
             if (provinceSelect.value) {
                 await loadWards(provinceSelect.value, initialWardName);
             }
         } catch {
-            statusText.textContent = 'Không thể tải danh sách Tỉnh / Thành phố. Vui lòng tải lại trang.';
+            if (statusText) {
+                statusText.textContent = 'Không thể tải danh sách Tỉnh / Thành phố. Vui lòng tải lại trang.';
+                statusText.classList.remove('d-none');
+            }
         }
     }
 

@@ -11,7 +11,7 @@
             label="Tên thương hiệu"
             :value="$brand?->name ?? ''"
             :required="true"
-            placeholder="Ví dụ: Nike, Adidas, New Balance..."
+            placeholder="Nhập tên thương hiệu"
             maxlength="100"
         />
     </div>
@@ -22,7 +22,7 @@
             label="Đường dẫn (Slug)"
             :value="$brand?->slug ?? ''"
             placeholder="Để trống sẽ tự tạo từ tên thương hiệu"
-            help="Chỉ dùng chữ thường không dấu, số và dấu gạch ngang (ví dụ: new-balance)."
+            help="Chỉ dùng chữ thường không dấu, số và dấu gạch ngang."
             maxlength="120"
         />
     </div>

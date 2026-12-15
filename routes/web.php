@@ -36,7 +36,7 @@ Route::get('/api/sneakers/search', [ProductController::class, 'ajaxSearch'])
     ->middleware('throttle:60,1')
     ->name('api.sneakers.search');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('shop.wishlist.index');
     Route::post('/wishlist/toggle/{sneaker}', [WishlistController::class, 'toggle'])
         ->whereNumber('sneaker')
@@ -47,7 +47,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // [TV 5] Giỏ hàng AJAX, Checkout + API Hành chính VN & Đơn hàng của khách (OrderPolicy)
-Route::prefix('cart')->name('shop.cart.')->group(function () {
+Route::prefix('cart')->middleware('active')->name('shop.cart.')->group(function () {
     Route::get('/', [CartController::class, 'index'])->name('index');
     Route::post('/add', [CartController::class, 'add'])->name('add');
     Route::patch('/update', [CartController::class, 'update'])->name('update');
@@ -61,7 +61,7 @@ Route::prefix('api/locations')->middleware('throttle:60,1')->name('api.locations
     Route::get('/wards/{code}', [LocationApiController::class, 'wards'])->whereNumber('code')->name('wards');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('shop.checkout.index');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('shop.checkout.store');
     Route::get('/checkout/success/{order}', [CheckoutController::class, 'success'])->whereNumber('order')->name('shop.checkout.success');
@@ -80,9 +80,9 @@ Route::get('/dashboard', function () {
     return auth()->user()->isAdmin()
         ? redirect()->route('admin.dashboard')
         : redirect()->route('shop.home');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware(['auth', 'active', 'verified'])->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

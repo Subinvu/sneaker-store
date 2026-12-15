@@ -47,7 +47,14 @@ class AccountOrderController extends Controller
                 ->all()
             : [];
 
-        return view('shop.orders.show', compact('order', 'reviewedSneakerIds'));
+        $vietQrUrl = ($order->payment_method === 'bank_transfer'
+            && $order->payment_status === 'unpaid'
+            && $order->order_status !== 'cancelled')
+            ? $order->viet_qr_url
+            : null;
+        $bankInfo = config('shop.bank_transfer');
+
+        return view('shop.orders.show', compact('order', 'reviewedSneakerIds', 'vietQrUrl', 'bankInfo'));
     }
 
     public function cancel(Request $request, Order $order): RedirectResponse

@@ -10,6 +10,8 @@
         ? $sneaker->variants->pluck('color')->filter()->unique('id')->take(5)
         : collect();
     $discount = $sneaker->discount_percent;
+    $isOutOfStock = $sneaker->status === 'out_of_stock'
+        || (isset($sneaker->total_stock) && (int) $sneaker->total_stock <= 0);
 
     if ($wishlisted !== null) {
         $isWishlisted = (bool) $wishlisted;
@@ -28,10 +30,12 @@
 <article class="sh-product-card">
     <div class="sh-card-media mb-2">
         <a href="{{ $url }}" class="d-block w-100 h-100">
-            <img src="{{ $sneaker->thumb_url }}" alt="{{ $sneaker->name }}" loading="lazy">
+            <img src="{{ $sneaker->thumb_url }}" alt="{{ $sneaker->name }}" loading="lazy" @class(['opacity-75' => $isOutOfStock])>
         </a>
 
-        @if($discount > 0)
+        @if($isOutOfStock)
+            <span class="sh-sale-tag" style="background-color:#4b5563;">HẾT HÀNG</span>
+        @elseif($discount > 0)
             <span class="sh-sale-tag">-{{ $discount }}%</span>
         @elseif($sneaker->is_featured)
             <span class="sh-sale-tag" style="background-color:#111111;">NỔI BẬT</span>

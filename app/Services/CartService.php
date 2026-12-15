@@ -11,6 +11,8 @@ class CartService
 
     public const DEFAULT_SHIPPING_FEE = 35000;
 
+    public const MAX_QTY_PER_ITEM = 10;
+
     /**
      * Trả về giỏ hàng đã đồng bộ giá mới nhất và tồn kho thực tế từ DB.
      *
@@ -32,11 +34,18 @@ class CartService
         $synced = [];
         foreach ($cart as $key => $row) {
             $variant = $variants->get((int) $key);
-            if (! $variant || ! $variant->is_active || ! $variant->sneaker || $variant->sneaker->status !== 'active') {
+            if (
+                ! $variant
+                || ! $variant->is_active
+                || ! $variant->sneaker
+                || ! in_array($variant->sneaker->status, ['active', 'out_of_stock'], true)
+            ) {
                 continue;
             }
 
             $qty = max(1, (int) ($row['quantity'] ?? 1));
+            $availableStock = $variant->sneaker->status === 'out_of_stock' ? 0 : (int) $variant->stock;
+
             $synced[(string) $variant->id] = [
                 'variant_id' => $variant->id,
                 'sneaker_id' => $variant->sneaker_id,
@@ -48,7 +57,8 @@ class CartService
                 'price' => $variant->final_price,
                 'thumb_url' => $variant->sneaker->thumb_url,
                 'quantity' => $qty,
-                'stock' => (int) $variant->stock,
+                'stock' => $availableStock,
+                'stock_issue' => $availableStock <= 0 || $qty > $availableStock,
             ];
         }
 
@@ -67,10 +77,14 @@ class CartService
         $items = $this->getItems();
         $cartCount = 0;
         $subtotal = 0;
+        $hasStockIssue = false;
 
         foreach ($items as $item) {
             $cartCount += (int) $item['quantity'];
             $subtotal += (int) $item['price'] * (int) $item['quantity'];
+            if (! empty($item['stock_issue'])) {
+                $hasStockIssue = true;
+            }
         }
 
         $couponCode = session()->get('coupon_code');
@@ -109,6 +123,7 @@ class CartService
             'discount' => $discountAmount,
             'shipping_fee' => $shippingFee,
             'total' => $total,
+            'has_stock_issue' => $hasStockIssue,
             'free_shipping_remaining' => $subtotal > 0 ? max(0, self::FREE_SHIPPING_THRESHOLD - $subtotal) : self::FREE_SHIPPING_THRESHOLD,
         ];
     }

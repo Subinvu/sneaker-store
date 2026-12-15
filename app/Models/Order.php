@@ -74,4 +74,26 @@ class Order extends Model
             $this->province,
         ]));
     }
+
+    public function getVietQrUrlAttribute(): ?string
+    {
+        if ($this->payment_method !== 'bank_transfer') {
+            return null;
+        }
+
+        $bankCode = (string) config('shop.bank_transfer.bank_code', 'MB');
+        $accountNo = (string) config('shop.bank_transfer.account_no', '0901234567');
+        $accountName = (string) config('shop.bank_transfer.account_name', 'SNEAKERHUB VN');
+        $amount = (int) $this->total_amount;
+        $addInfo = "Thanh toan {$this->order_code}";
+
+        return sprintf(
+            'https://img.vietqr.io/image/%s-%s-compact2.png?amount=%d&addInfo=%s&accountName=%s',
+            $bankCode,
+            $accountNo,
+            $amount,
+            rawurlencode($addInfo),
+            rawurlencode($accountName)
+        );
+    }
 }

@@ -31,6 +31,11 @@ class CheckoutController extends Controller
                 ->with('error', 'Giỏ hàng đang trống. Vui lòng chọn sản phẩm trước khi thanh toán.');
         }
 
+        if (! empty($summary['has_stock_issue'])) {
+            return redirect()->route('shop.cart.index')
+                ->with('error', 'Một số sản phẩm trong giỏ đã hết hàng hoặc vượt quá số lượng hiện có. Vui lòng điều chỉnh trước khi thanh toán.');
+        }
+
         $user = $request->user();
 
         return view('shop.checkout.index', compact('summary', 'user'));
@@ -54,24 +59,9 @@ class CheckoutController extends Controller
         $this->authorize('view', $order);
         $order->load('items');
 
-        $vietQrUrl = null;
-        if ($order->payment_method === 'bank_transfer') {
-            $bankCode = 'MB';
-            $accountNo = '0901234567';
-            $accountName = 'SNEAKERHUB VN';
-            $amount = (int) $order->total_amount;
-            $addInfo = "Thanh toan {$order->order_code}";
+        $vietQrUrl = $order->viet_qr_url;
+        $bankInfo = config('shop.bank_transfer');
 
-            $vietQrUrl = sprintf(
-                'https://img.vietqr.io/image/%s-%s-compact2.png?amount=%d&addInfo=%s&accountName=%s',
-                $bankCode,
-                $accountNo,
-                $amount,
-                rawurlencode($addInfo),
-                rawurlencode($accountName)
-            );
-        }
-
-        return view('shop.checkout.success', compact('order', 'vietQrUrl'));
+        return view('shop.checkout.success', compact('order', 'vietQrUrl', 'bankInfo'));
     }
 }

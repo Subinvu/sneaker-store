@@ -337,80 +337,99 @@
                         </div>
 
                         @auth
-                            <form action="{{ route('shop.reviews.store', $sneaker->id) }}" method="POST" class="d-flex flex-column gap-3">
-                                @csrf
+                            @if($hasCompletedOrder)
+                                @if($userReview && ! $userReview->is_approved)
+                                    <div class="alert alert-warning border-0 rounded-3 py-2 px-3 small mb-3">
+                                        <i class="bi bi-eye-slash me-1"></i>
+                                        Đánh giá của bạn hiện đang tạm ẩn và chờ kiểm duyệt hiển thị.
+                                    </div>
+                                @endif
 
-                                <div>
-                                    <label class="form-label small fw-semibold mb-2">
-                                        Chất lượng sản phẩm <span class="text-danger">*</span>
-                                    </label>
-                                    <div class="d-flex flex-wrap gap-2">
+                                <form action="{{ route('shop.reviews.store', $sneaker->id) }}" method="POST" class="d-flex flex-column gap-3">
+                                    @csrf
+
+                                    <div>
+                                        <label class="form-label small fw-semibold mb-2">
+                                            Chất lượng sản phẩm <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            @php
+                                                $selectedRating = (int) old('rating', $userReview?->rating ?? 5);
+                                            @endphp
+                                            @for($star = 5; $star >= 1; $star--)
+                                                <input type="radio"
+                                                       class="btn-check"
+                                                       name="rating"
+                                                       id="review-rating-{{ $star }}"
+                                                       value="{{ $star }}"
+                                                       @checked($selectedRating === $star)>
+                                                <label class="btn btn-sm btn-outline-dark rounded-3" for="review-rating-{{ $star }}">
+                                                    {{ $star }} <i class="bi bi-star-fill text-warning"></i>
+                                                </label>
+                                            @endfor
+                                        </div>
+                                        @error('rating')
+                                            <div class="text-danger small mt-1">{{ $message }}</div>
+                                        @enderror
+                                    </div>
+
+                                    <div>
+                                        <label class="form-label small fw-semibold mb-2">Cảm nhận form giày</label>
                                         @php
-                                            $selectedRating = (int) old('rating', $userReview?->rating ?? 5);
+                                            $selectedFit = old('fit_feedback', $userReview?->fit_feedback ?? 'true_to_size');
                                         @endphp
-                                        @for($star = 5; $star >= 1; $star--)
-                                            <input type="radio"
-                                                   class="btn-check"
-                                                   name="rating"
-                                                   id="review-rating-{{ $star }}"
-                                                   value="{{ $star }}"
-                                                   @checked($selectedRating === $star)>
-                                            <label class="btn btn-sm btn-outline-dark rounded-3" for="review-rating-{{ $star }}">
-                                                {{ $star }} <i class="bi bi-star-fill text-warning"></i>
-                                            </label>
-                                        @endfor
+                                        <div class="d-flex flex-wrap gap-2">
+                                            @foreach(['runs_small' => 'Hơi chật', 'true_to_size' => 'Vừa chân', 'runs_large' => 'Hơi rộng'] as $fitKey => $fitText)
+                                                <input type="radio"
+                                                       class="btn-check"
+                                                       name="fit_feedback"
+                                                       id="review-fit-{{ $fitKey }}"
+                                                       value="{{ $fitKey }}"
+                                                       @checked($selectedFit === $fitKey)>
+                                                <label class="btn btn-sm btn-outline-secondary rounded-pill px-3" for="review-fit-{{ $fitKey }}">
+                                                    {{ $fitText }}
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                        @error('fit_feedback')
+                                            <div class="text-danger small mt-1">{{ $message }}</div>
+                                        @enderror
                                     </div>
-                                    @error('rating')
-                                        <div class="text-danger small mt-1">{{ $message }}</div>
-                                    @enderror
-                                </div>
 
-                                <div>
-                                    <label class="form-label small fw-semibold mb-2">Cảm nhận form giày</label>
-                                    @php
-                                        $selectedFit = old('fit_feedback', $userReview?->fit_feedback ?? 'true_to_size');
-                                    @endphp
-                                    <div class="d-flex flex-wrap gap-2">
-                                        @foreach(['runs_small' => 'Hơi chật', 'true_to_size' => 'Vừa chân', 'runs_large' => 'Hơi rộng'] as $fitKey => $fitText)
-                                            <input type="radio"
-                                                   class="btn-check"
-                                                   name="fit_feedback"
-                                                   id="review-fit-{{ $fitKey }}"
-                                                   value="{{ $fitKey }}"
-                                                   @checked($selectedFit === $fitKey)>
-                                            <label class="btn btn-sm btn-outline-secondary rounded-pill px-3" for="review-fit-{{ $fitKey }}">
-                                                {{ $fitText }}
-                                            </label>
-                                        @endforeach
+                                    <div>
+                                        <label for="review-comment" class="form-label small fw-semibold">Nhận xét chi tiết</label>
+                                        <textarea id="review-comment"
+                                                  name="comment"
+                                                  rows="3"
+                                                  maxlength="1000"
+                                                  class="form-control rounded-3 @error('comment') is-invalid @enderror"
+                                                  placeholder="Chia sẻ trải nghiệm về chất liệu, độ êm và size thực tế...">{{ old('comment', $userReview?->comment) }}</textarea>
+                                        @error('comment')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
                                     </div>
-                                    @error('fit_feedback')
-                                        <div class="text-danger small mt-1">{{ $message }}</div>
-                                    @enderror
-                                </div>
 
-                                <div>
-                                    <label for="review-comment" class="form-label small fw-semibold">Nhận xét chi tiết</label>
-                                    <textarea id="review-comment"
-                                              name="comment"
-                                              rows="3"
-                                              maxlength="1000"
-                                              class="form-control rounded-3 @error('comment') is-invalid @enderror"
-                                              placeholder="Chia sẻ trải nghiệm về chất liệu, độ êm và size thực tế...">{{ old('comment', $userReview?->comment) }}</textarea>
-                                    @error('comment')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
+                                    <div class="d-flex justify-content-end">
+                                        <button type="submit" class="btn btn-sh-primary btn-sm px-4">
+                                            {{ $userReview ? 'Cập nhật đánh giá' : 'Gửi đánh giá' }}
+                                        </button>
+                                    </div>
+                                </form>
+                            @else
+                                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 p-3 rounded-3 bg-light">
+                                    <div class="small text-muted">
+                                        <i class="bi bi-bag-check me-1 text-dark"></i>
+                                        Chỉ khách hàng đã mua và hoàn thành đơn hàng cho mẫu giày này mới có thể gửi đánh giá.
+                                    </div>
+                                    <a href="{{ route('shop.orders.index') }}" class="btn btn-sh-outline btn-sm flex-shrink-0">
+                                        Đơn hàng của tôi
+                                    </a>
                                 </div>
-
-                                <div class="d-flex justify-content-end">
-                                    <button type="submit" class="btn btn-sh-primary btn-sm px-4">
-                                        {{ $userReview ? 'Cập nhật đánh giá' : 'Gửi đánh giá' }}
-                                    </button>
-                                </div>
-                            </form>
+                            @endif
                         @else
                             <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 p-3 rounded-3 bg-light">
                                 <div class="small text-muted">
-                                    Đăng nhập tài khoản khách hàng để gửi đánh giá và nhận huy hiệu <strong>Đã mua hàng</strong>.
+                                    Đăng nhập tài khoản đã mua sản phẩm này để chia sẻ đánh giá thực tế.
                                 </div>
                                 <a href="{{ route('login') }}" class="btn btn-sh-primary btn-sm flex-shrink-0">
                                     Đăng nhập ngay

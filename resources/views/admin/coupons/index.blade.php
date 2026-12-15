@@ -28,7 +28,7 @@
                            name="kw"
                            value="{{ $kw }}"
                            class="form-control text-uppercase"
-                           placeholder="Tìm theo mã (ví dụ: SNEAKER10)...">
+                           placeholder="Tìm theo mã giảm giá...">
                 </div>
             </div>
 
@@ -103,7 +103,7 @@
                             }
 
                             $confirmMessage = $coupon->orders_count > 0
-                                ? "Mã \"{$coupon->code}\" đã từng áp dụng cho {$coupon->orders_count} đơn hàng. Lịch sử đơn hàng cũ vẫn được giữ nguyên bản chụp mã. Bạn có chắc muốn xóa?"
+                                ? "Mã \"{$coupon->code}\" đã từng áp dụng cho {$coupon->orders_count} đơn hàng. Lịch sử đơn hàng cũ vẫn được giữ nguyên. Bạn có chắc muốn xóa?"
                                 : "Bạn có chắc muốn xóa mã giảm giá \"{$coupon->code}\"?";
                         @endphp
                         <tr class="js-clickable-row"

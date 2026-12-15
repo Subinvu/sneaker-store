@@ -137,16 +137,16 @@
                 return 1;
             }
             const variant = getSelectedVariant();
-            const maxStock = variant && variant.stock > 0 ? variant.stock : 1;
+            const maxAllowed = variant && variant.stock > 0 ? Math.min(variant.stock, 10) : 1;
             let val = parseInt(qtyInput.value || '1', 10);
             if (Number.isNaN(val) || val < 1) {
                 val = 1;
             }
-            if (val > maxStock) {
-                val = maxStock;
+            if (val > maxAllowed) {
+                val = maxAllowed;
             }
             qtyInput.value = String(val);
-            qtyInput.max = String(maxStock);
+            qtyInput.max = String(maxAllowed);
             return val;
         };
 
@@ -303,9 +303,9 @@
         if (qtyPlusBtn && qtyInput) {
             qtyPlusBtn.addEventListener('click', () => {
                 const variant = getSelectedVariant();
-                const maxStock = variant && variant.stock > 0 ? variant.stock : 1;
+                const maxAllowed = variant && variant.stock > 0 ? Math.min(variant.stock, 10) : 1;
                 const current = clampQuantity();
-                qtyInput.value = String(Math.min(maxStock, current + 1));
+                qtyInput.value = String(Math.min(maxAllowed, current + 1));
             });
         }
 
@@ -322,7 +322,7 @@
                 }
 
                 if (!pdp.cart_add_url) {
-                    notify('Chức năng giỏ hàng đang được hoàn thiện.', 'warning');
+                    notify('Không thể thêm vào giỏ hàng lúc này, vui lòng thử lại.', 'warning');
                     return;
                 }
 

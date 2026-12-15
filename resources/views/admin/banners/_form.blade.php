@@ -13,7 +13,7 @@
             label="Tiêu đề banner"
             :value="$banner?->title ?? ''"
             :required="true"
-            placeholder="Ví dụ: BST Sneaker Chính Hãng 2026"
+            placeholder="Nhập tiêu đề banner"
             maxlength="150"
         />
     </div>
@@ -101,7 +101,7 @@
             name="link_url"
             label="Liên kết đích"
             :value="$banner?->link_url ?? ''"
-            placeholder="Ví dụ: /sneakers?sale=1 hoặc https://..."
+            placeholder="Nhập đường dẫn đích (/sneakers?sale=1 hoặc https://...)"
             help="Đường dẫn nội bộ bắt đầu bằng dấu / hoặc địa chỉ web đầy đủ."
             maxlength="255"
         />
@@ -112,7 +112,7 @@
             name="button_text"
             label="Nội dung nút hành động (CTA)"
             :value="$banner?->button_text ?? ''"
-            placeholder="Ví dụ: Khám phá ngay, Săn Sale..."
+            placeholder="Nhập nhãn nút (Khám phá ngay, Săn Sale...)"
             maxlength="50"
         />
     </div>

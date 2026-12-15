@@ -14,7 +14,7 @@
             <p class="text-muted small mb-0">Theo dõi doanh thu, đơn hàng, khách hàng và tồn kho SneakerHub theo thời gian thực.</p>
         </div>
         <a href="{{ route('shop.home') }}" class="btn btn-sm btn-sh-outline">
-            <i class="bi bi-box-arrow-up-right me-1"></i> Mở Storefront
+            <i class="bi bi-box-arrow-up-right me-1"></i> Xem cửa hàng
         </a>
     </div>
 
@@ -77,7 +77,7 @@
                 <h2 class="h6 fw-bold mb-0">Doanh thu bán hàng 14 ngày gần nhất</h2>
             </div>
             <div class="text-sm-end">
-                <div class="small text-muted">Tổng giá trị hàng bán 14 ngày (trước giảm giá)</div>
+                <div class="small text-muted">Tổng doanh thu 14 ngày</div>
                 <div class="fw-bold sh-price">{{ number_format($revenue14DaysTotal, 0, ',', '.') }} ₫</div>
             </div>
         </div>
@@ -86,7 +86,7 @@
             <canvas id="revenue14DaysChart" aria-label="Biểu đồ doanh thu 14 ngày gần nhất" role="img"></canvas>
         </div>
         <div id="revenue-chart-fallback" class="alert alert-secondary small mt-3 mb-0 d-none">
-            Không thể tải thư viện biểu đồ trực tuyến (Chart.js). Vui lòng kiểm tra kết nối mạng để xem biểu đồ trực quan.
+            Không thể tải biểu đồ doanh thu lúc này. Vui lòng kiểm tra kết nối mạng và tải lại trang.
         </div>
     </div>
 
@@ -96,7 +96,7 @@
             <div class="admin-card overflow-hidden h-100">
                 <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center">
                     <h2 class="h6 fw-bold mb-0">Top 5 Sneaker bán chạy</h2>
-                    <span class="sh-eyebrow">SQL Aggregate</span>
+                    <span class="sh-eyebrow">Bán chạy nhất</span>
                 </div>
                 <div class="table-responsive">
                     <table class="table admin-table table-hover mb-0">
@@ -134,7 +134,7 @@
             <div class="admin-card overflow-hidden h-100">
                 <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center">
                     <h2 class="h6 fw-bold mb-0">Cảnh báo tồn kho (≤ 3 đôi)</h2>
-                    <span class="sh-eyebrow">Variants</span>
+                    <span class="sh-eyebrow">Biến thể</span>
                 </div>
                 <div class="table-responsive">
                     <table class="table admin-table table-hover mb-0">
@@ -182,7 +182,7 @@
                             Tổng chi tiêu hợp lệ từ {{ number_format($vipMinSpent, 0, ',', '.') }} ₫ trở lên
                         </div>
                     </div>
-                    <span class="sh-eyebrow">GROUP BY · HAVING</span>
+                    <span class="sh-eyebrow">Khách hàng thân thiết</span>
                 </div>
                 <div class="table-responsive">
                     <table class="table admin-table table-hover mb-0">
@@ -240,7 +240,7 @@
                             Các mẫu đang hoạt động nhưng chưa phát sinh đơn hàng hợp lệ
                         </div>
                     </div>
-                    <span class="sh-eyebrow">LEFT JOIN · IS NULL</span>
+                    <span class="sh-eyebrow">Cần đẩy bán</span>
                 </div>
                 <div class="table-responsive">
                     <table class="table admin-table table-hover mb-0">
@@ -292,7 +292,7 @@
             <div class="admin-card overflow-hidden">
                 <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center">
                     <h2 class="h6 fw-bold mb-0">Đơn hàng gần nhất</h2>
-                    <span class="sh-eyebrow">Recent Orders</span>
+                    <span class="sh-eyebrow">Mới nhất</span>
                 </div>
                 <div class="table-responsive">
                     <table class="table admin-table table-hover mb-0">
@@ -310,7 +310,11 @@
                         <tbody>
                             @forelse($recentOrders as $order)
                                 <tr>
-                                    <td class="fw-semibold">{{ $order->order_code }}</td>
+                                    <td class="fw-semibold">
+                                        <a href="{{ route('admin.orders.show', $order) }}" class="text-dark text-decoration-none font-monospace">
+                                            {{ $order->order_code }}
+                                        </a>
+                                    </td>
                                     <td>
                                         <div>{{ $order->customer_name }}</div>
                                         <div class="text-muted small">{{ $order->customer_phone }}</div>

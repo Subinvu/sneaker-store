@@ -62,6 +62,18 @@
                                                     <div class="text-muted" style="font-size: 0.72rem;">
                                                         SKU: {{ $item['sku'] }} · Còn {{ $item['stock'] }} đôi
                                                     </div>
+                                                    @if(!empty($item['stock_issue']))
+                                                        <div class="text-danger fw-medium mt-1 js-stock-warning" style="font-size: 0.75rem;">
+                                                            <i class="bi bi-exclamation-circle me-1"></i>
+                                                            @if($item['stock'] <= 0)
+                                                                Phiên bản này hiện đã hết hàng, vui lòng xóa khỏi giỏ.
+                                                            @else
+                                                                Vượt số lượng hiện có (chỉ còn {{ $item['stock'] }} đôi), vui lòng giảm số lượng.
+                                                            @endif
+                                                        </div>
+                                                    @else
+                                                        <div class="text-danger fw-medium mt-1 js-stock-warning d-none" style="font-size: 0.75rem;"></div>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </td>
@@ -110,7 +122,7 @@
                             <input type="text"
                                    id="couponCodeInput"
                                    class="form-control text-uppercase"
-                                   placeholder="VD: SNEAKER10"
+                                   placeholder="Nhập mã giảm giá"
                                    value="{{ $summary['coupon_code'] ?? '' }}">
                             <button type="button" id="applyCouponBtn" class="btn btn-sh-primary px-3">Áp dụng</button>
                         </div>
@@ -158,8 +170,16 @@
                         <span class="h5 fw-bold mb-0 sh-price" id="summaryTotal">{{ number_format($summary['total'], 0, ',', '.') }} ₫</span>
                     </div>
 
+                    <div id="cartStockAlert" class="alert alert-danger border-0 py-2 px-3 small mb-3 {{ !empty($summary['has_stock_issue']) ? '' : 'd-none' }}">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        Vui lòng điều chỉnh hoặc xóa sản phẩm đã hết hàng trước khi đặt hàng.
+                    </div>
+
                     @auth
-                        <a href="{{ route('shop.checkout.index') }}" class="btn btn-sh-primary w-100 py-2">
+                        <a href="{{ route('shop.checkout.index') }}"
+                           id="proceedCheckoutBtn"
+                           class="btn btn-sh-primary w-100 py-2 {{ !empty($summary['has_stock_issue']) ? 'disabled' : '' }}"
+                           @if(!empty($summary['has_stock_issue'])) aria-disabled="true" tabindex="-1" @endif>
                             Tiến hành đặt hàng <i class="bi bi-arrow-right ms-1"></i>
                         </a>
                     @else
@@ -282,6 +302,22 @@
             shipHint.innerHTML = '<i class="bi bi-check-circle text-success me-1"></i> Đơn hàng của bạn đã được <strong>miễn phí vận chuyển</strong>!';
         }
 
+        const stockAlert = document.getElementById('cartStockAlert');
+        const checkoutBtn = document.getElementById('proceedCheckoutBtn');
+        if (stockAlert) {
+            stockAlert.classList.toggle('d-none', !data.has_stock_issue);
+        }
+        if (checkoutBtn) {
+            checkoutBtn.classList.toggle('disabled', Boolean(data.has_stock_issue));
+            if (data.has_stock_issue) {
+                checkoutBtn.setAttribute('aria-disabled', 'true');
+                checkoutBtn.setAttribute('tabindex', '-1');
+            } else {
+                checkoutBtn.removeAttribute('aria-disabled');
+                checkoutBtn.removeAttribute('tabindex');
+            }
+        }
+
         if (data.cart_count === 0) {
             document.getElementById('cartContentWrap').classList.add('d-none');
             document.getElementById('emptyCartBox').classList.remove('d-none');
@@ -310,6 +346,11 @@
         } else {
             row.querySelector('.js-qty-val').value = newQty;
             row.querySelector('.js-line-total').textContent = formatVnd(data.line_total);
+            const warnEl = row.querySelector('.js-stock-warning');
+            if (warnEl && !data.item_stock_issue) {
+                warnEl.classList.add('d-none');
+                warnEl.textContent = '';
+            }
         }
         syncSummaryUI(data);
         showCartNotice(data.coupon_error || data.message, Boolean(data.coupon_error));
