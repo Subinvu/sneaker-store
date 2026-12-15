@@ -25,7 +25,7 @@
     {{-- Bộ lọc đa tiêu chí --}}
     <div class="admin-card p-3 mb-4">
         <form action="{{ route('admin.orders.index') }}" method="GET" class="row g-2 align-items-end">
-            <div class="col-12 col-md-6 col-xl-3">
+            <div class="col-12 col-md-6 col-lg-4 col-xl-2">
                 <label for="filter_kw" class="form-label small text-muted mb-1">Từ khóa</label>
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-white text-muted"><i class="bi bi-search"></i></span>
@@ -38,7 +38,7 @@
                 </div>
             </div>
 
-            <div class="col-6 col-md-3 col-xl-2">
+            <div class="col-6 col-md-3 col-lg-4 col-xl-2">
                 <label for="filter_order_status" class="form-label small text-muted mb-1">Trạng thái đơn</label>
                 <select id="filter_order_status" name="order_status" class="form-select form-select-sm">
                     <option value="">Tất cả trạng thái</option>
@@ -50,7 +50,7 @@
                 </select>
             </div>
 
-            <div class="col-6 col-md-3 col-xl-2">
+            <div class="col-6 col-md-3 col-lg-4 col-xl-2">
                 <label for="filter_payment_status" class="form-label small text-muted mb-1">Thanh toán</label>
                 <select id="filter_payment_status" name="payment_status" class="form-select form-select-sm">
                     <option value="">Mọi thanh toán</option>
@@ -60,7 +60,7 @@
                 </select>
             </div>
 
-            <div class="col-6 col-md-4 col-xl-2">
+            <div class="col-6 col-md-4 col-lg-4 col-xl-2">
                 <label for="filter_from" class="form-label small text-muted mb-1">Từ ngày</label>
                 <input type="date"
                        id="filter_from"
@@ -69,7 +69,7 @@
                        class="form-control form-control-sm">
             </div>
 
-            <div class="col-6 col-md-4 col-xl-2">
+            <div class="col-6 col-md-4 col-lg-4 col-xl-2">
                 <label for="filter_to" class="form-label small text-muted mb-1">Đến ngày</label>
                 <input type="date"
                        id="filter_to"
@@ -78,7 +78,7 @@
                        class="form-control form-control-sm">
             </div>
 
-            <div class="col-12 col-md-4 col-xl-1 d-flex gap-2">
+            <div class="col-12 col-md-4 col-lg-4 col-xl-2 d-flex gap-2">
                 <button type="submit" class="btn btn-sm btn-sh-primary flex-grow-1">Lọc</button>
                 @if($hasFilters)
                     <a href="{{ route('admin.orders.index') }}"
@@ -152,7 +152,7 @@
                             <td class="text-nowrap">
                                 <x-status-badge :status="$order->payment_status" />
                                 <div class="text-muted mt-1" style="font-size: 0.75rem;">
-                                    {{ $order->payment_method === 'bank_transfer' ? 'Chuyển khoản' : 'COD' }}
+                                    COD
                                 </div>
                             </td>
                             <td class="text-nowrap">

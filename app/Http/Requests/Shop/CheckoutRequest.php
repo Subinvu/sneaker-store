@@ -22,7 +22,7 @@ class CheckoutRequest extends FormRequest
             'district' => ['nullable', 'string', 'max:100'],
             'ward' => ['required', 'string', 'max:100'],
             'address_detail' => ['required', 'string', 'max:255'],
-            'payment_method' => ['required', Rule::in(['cod', 'bank_transfer'])],
+            'payment_method' => ['required', Rule::in(['cod'])],
             'note' => ['nullable', 'string', 'max:500'],
         ];
     }

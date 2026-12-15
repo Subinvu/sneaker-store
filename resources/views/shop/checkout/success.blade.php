@@ -21,33 +21,6 @@
             </div>
         </div>
 
-        @if($order->payment_method === 'bank_transfer' && $vietQrUrl)
-            <div class="bg-white border rounded-4 p-4 mb-4">
-                <div class="row g-4 align-items-center">
-                    <div class="col-md-5 text-center">
-                        <img src="{{ $vietQrUrl }}"
-                             alt="Mã VietQR thanh toán {{ $order->order_code }}"
-                             class="img-fluid rounded-3 border p-2 bg-white"
-                             style="max-width: 240px;">
-                    </div>
-                    <div class="col-md-7">
-                        <div class="sh-eyebrow mb-1">Chuyển khoản VietQR</div>
-                        <h2 class="h6 fw-bold mb-2">Quét mã để thanh toán nhanh</h2>
-                        <ul class="list-unstyled small d-flex flex-column gap-1 mb-3">
-                            <li><span class="text-muted">Ngân hàng:</span> <strong>{{ $bankInfo['bank_name'] ?? 'MB Bank (Ngân hàng Quân đội)' }}</strong></li>
-                            <li><span class="text-muted">Số tài khoản:</span> <strong class="font-monospace">{{ $bankInfo['account_no'] ?? '0901234567' }}</strong></li>
-                            <li><span class="text-muted">Chủ tài khoản:</span> <strong>{{ $bankInfo['account_name'] ?? 'SNEAKERHUB VN' }}</strong></li>
-                            <li><span class="text-muted">Số tiền:</span> <strong class="sh-price">{{ number_format((int) $order->total_amount, 0, ',', '.') }} ₫</strong></li>
-                            <li><span class="text-muted">Nội dung CK:</span> <strong class="font-monospace">Thanh toan {{ $order->order_code }}</strong></li>
-                        </ul>
-                        <div class="small text-muted">
-                            Hệ thống sẽ xác nhận thanh toán trong ít phút sau khi nhận được giao dịch. Bạn luôn có thể mở lại mã QR này tại mục <strong>Đơn hàng của tôi</strong>.
-                        </div>
-                    </div>
-                </div>
-            </div>
-        @endif
-
         <div class="bg-white border rounded-4 p-4 mb-4">
             <h2 class="h6 fw-bold mb-3">Chi tiết đơn hàng</h2>
             <div class="small text-muted mb-3">

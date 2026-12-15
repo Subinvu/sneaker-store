@@ -85,21 +85,11 @@
                         <h2 class="h6 fw-bold mb-3">3. Phương thức thanh toán</h2>
 
                         <div class="d-flex flex-column gap-2">
-                            <label class="border rounded-3 p-3 d-flex align-items-start gap-3 cursor-pointer">
-                                <input type="radio" name="payment_method" value="cod" class="form-check-input mt-1"
-                                       @checked(old('payment_method', 'cod') === 'cod')>
+                            <label class="border rounded-3 p-3 d-flex align-items-start gap-3">
+                                <input type="radio" name="payment_method" value="cod" class="form-check-input mt-1" checked>
                                 <div>
                                     <div class="fw-semibold small">Thanh toán khi nhận hàng (COD)</div>
-                                    <div class="text-muted" style="font-size: 0.8rem;">Kiểm tra giày, đúng mẫu và size rồi mới thanh toán tiền mặt cho shipper.</div>
-                                </div>
-                            </label>
-
-                            <label class="border rounded-3 p-3 d-flex align-items-start gap-3 cursor-pointer">
-                                <input type="radio" name="payment_method" value="bank_transfer" class="form-check-input mt-1"
-                                       @checked(old('payment_method') === 'bank_transfer')>
-                                <div>
-                                    <div class="fw-semibold small">Chuyển khoản ngân hàng qua mã VietQR</div>
-                                    <div class="text-muted" style="font-size: 0.8rem;">Hệ thống tự sinh mã QR có sẵn số tiền &amp; nội dung mã đơn ngay sau khi đặt hàng.</div>
+                                    <div class="text-muted" style="font-size: 0.8rem;">Kiểm tra giày, đúng mẫu và size rồi mới thanh toán tiền mặt cho đơn vị giao hàng.</div>
                                 </div>
                             </label>
                         </div>

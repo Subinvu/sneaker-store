@@ -109,7 +109,7 @@ class ProductionPolishAndBusinessRulesTest extends TestCase
             ->assertDontSee('Hiển thị (AJAX)');
     }
 
-    public function test_vietqr_is_shown_on_customer_order_detail_until_paid_or_cancelled(): void
+    public function test_checkout_and_order_pages_support_cod_only_without_qr(): void
     {
         $fixture = $this->createCatalogFixture(5);
         $customer = User::factory()->create(['role' => 'customer']);
@@ -127,7 +127,7 @@ class ProductionPolishAndBusinessRulesTest extends TestCase
             'discount_amount' => 0,
             'shipping_fee' => 0,
             'total_amount' => 2500000,
-            'payment_method' => 'bank_transfer',
+            'payment_method' => 'cod',
             'payment_status' => 'unpaid',
             'order_status' => 'pending',
         ]);
@@ -145,26 +145,20 @@ class ProductionPolishAndBusinessRulesTest extends TestCase
             'line_total' => 2500000,
         ]);
 
-        // Khi chưa thanh toán -> hiện mã VietQR ngay tại trang chi tiết đơn hàng của khách
+        // Trang chi tiết đơn và trang đặt hàng thành công chỉ hiển thị COD, không hiển thị VietQR
         $this->actingAs($customer)
             ->get(route('shop.orders.show', $order))
             ->assertOk()
-            ->assertSee('https://img.vietqr.io/image/', false)
+            ->assertSee('Thanh toán khi nhận hàng (COD)')
+            ->assertDontSee('VietQR')
+            ->assertDontSee('img.vietqr.io')
             ->assertDontSee('(tùy chọn)');
 
-        // Khi đã thanh toán -> ẩn khối VietQR
-        $order->update(['payment_status' => 'paid']);
         $this->actingAs($customer)
-            ->get(route('shop.orders.show', $order))
+            ->get(route('shop.checkout.success', $order))
             ->assertOk()
-            ->assertDontSee('https://img.vietqr.io/image/', false);
-
-        // Khi đơn đã hủy (dù chưa thanh toán) -> cũng ẩn VietQR
-        $order->update(['payment_status' => 'unpaid', 'order_status' => 'cancelled']);
-        $this->actingAs($customer)
-            ->get(route('shop.orders.show', $order))
-            ->assertOk()
-            ->assertDontSee('https://img.vietqr.io/image/', false);
+            ->assertDontSee('VietQR')
+            ->assertDontSee('img.vietqr.io');
     }
 
     public function test_checkout_rejects_exhausted_coupon_and_cancel_restores_coupon_and_stock_status(): void
@@ -436,7 +430,7 @@ class ProductionPolishAndBusinessRulesTest extends TestCase
             'discount_amount' => 300000,
             'shipping_fee' => 0,
             'total_amount' => 2200000,
-            'payment_method' => 'bank_transfer',
+            'payment_method' => 'cod',
             'payment_status' => 'paid',
             'order_status' => 'completed',
         ]);

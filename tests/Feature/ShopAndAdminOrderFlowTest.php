@@ -261,7 +261,7 @@ class ShopAndAdminOrderFlowTest extends TestCase
         $this->assertNotEmpty($fallbackRes->json());
     }
 
-    public function test_checkout_bank_transfer_creates_order_snapshots_decrements_stock_and_shows_vietqr(): void
+    public function test_checkout_cod_creates_order_snapshots_decrements_stock_and_rejects_online_payment(): void
     {
         // Guest vào /checkout -> redirect login
         $this->get(route('shop.checkout.index'))->assertRedirect(route('login'));
@@ -296,10 +296,12 @@ class ShopAndAdminOrderFlowTest extends TestCase
             ->get(route('shop.checkout.index'))
             ->assertOk()
             ->assertSee('Nike Air Force 1 07')
+            ->assertSee('Thanh toán khi nhận hàng (COD)')
+            ->assertDontSee('VietQR')
             ->assertDontSee('Nhập tay địa chỉ');
 
-        // Đặt hàng chuyển khoản VietQR (địa chỉ 2 cấp mới, không cần district)
-        $response = $this->actingAs($this->customer)->post(route('shop.checkout.store'), [
+        // Chặn phương thức thanh toán trực tuyến (chỉ hỗ trợ COD)
+        $this->actingAs($this->customer)->post(route('shop.checkout.store'), [
             'customer_name' => 'Nguyễn Minh Khang',
             'customer_phone' => '0909123456',
             'customer_email' => 'khang@example.com',
@@ -307,6 +309,17 @@ class ShopAndAdminOrderFlowTest extends TestCase
             'ward' => 'Phường Tây Thạnh',
             'address_detail' => '140 Lê Trọng Tấn',
             'payment_method' => 'bank_transfer',
+        ])->assertSessionHasErrors('payment_method');
+
+        // Đặt hàng COD (địa chỉ 2 cấp mới, không cần district)
+        $response = $this->actingAs($this->customer)->post(route('shop.checkout.store'), [
+            'customer_name' => 'Nguyễn Minh Khang',
+            'customer_phone' => '0909123456',
+            'customer_email' => 'khang@example.com',
+            'province' => 'Thành phố Hồ Chí Minh',
+            'ward' => 'Phường Tây Thạnh',
+            'address_detail' => '140 Lê Trọng Tấn',
+            'payment_method' => 'cod',
             'note' => 'Giao giờ hành chính',
         ]);
 
@@ -321,7 +334,7 @@ class ShopAndAdminOrderFlowTest extends TestCase
         $this->assertSame(200000, (int) $order->discount_amount);
         $this->assertSame(0, (int) $order->shipping_fee);
         $this->assertSame(2800000, (int) $order->total_amount);
-        $this->assertSame('bank_transfer', $order->payment_method);
+        $this->assertSame('cod', $order->payment_method);
         $this->assertSame('unpaid', $order->payment_status);
         $this->assertSame('pending', $order->order_status);
 
@@ -339,12 +352,12 @@ class ShopAndAdminOrderFlowTest extends TestCase
         $this->assertEmpty(session('cart', []));
         $this->assertNull(session('coupon_code'));
 
-        // Trang thành công hiển thị mã QR VietQR
+        // Trang thành công hiển thị mã đơn và không hiển thị mã QR giả
         $this->actingAs($this->customer)
             ->get(route('shop.checkout.success', $order))
             ->assertOk()
             ->assertSee($order->order_code)
-            ->assertSee('https://img.vietqr.io/image/MB-0901234567-compact2.png', false);
+            ->assertDontSee('img.vietqr.io');
     }
 
     public function test_checkout_rolls_back_atomically_when_stock_is_insufficient(): void
@@ -457,7 +470,7 @@ class ShopAndAdminOrderFlowTest extends TestCase
         $this->actingAs($this->customer)->get(route('admin.orders.index'))->assertForbidden();
 
         $codOrder = $this->createOrderWithItem($this->customer, 'pending', 'cod', 'unpaid', 1);
-        $paidConfirmedOrder = $this->createOrderWithItem($this->otherCustomer, 'confirmed', 'bank_transfer', 'paid', 2);
+        $paidConfirmedOrder = $this->createOrderWithItem($this->otherCustomer, 'confirmed', 'cod', 'paid', 2);
 
         // Admin lọc đa tiêu chí (kw + order_status + payment_status + from/to)
         $today = now()->toDateString();
@@ -519,7 +532,7 @@ class ShopAndAdminOrderFlowTest extends TestCase
             ])
             ->assertSessionHasErrors('order_status');
 
-        // Admin hủy đơn bank_transfer đã thanh toán -> hoàn kho ĐÚNG 1 LẦN + payment_status = refunded
+        // Admin hủy đơn đã thanh toán -> hoàn kho ĐÚNG 1 LẦN + payment_status = refunded
         $stockBefore = $this->variant->fresh()->stock;
         $this->actingAs($this->admin)
             ->put(route('admin.orders.update', $paidConfirmedOrder), [

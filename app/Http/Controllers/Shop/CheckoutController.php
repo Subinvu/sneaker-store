@@ -59,9 +59,6 @@ class CheckoutController extends Controller
         $this->authorize('view', $order);
         $order->load('items');
 
-        $vietQrUrl = $order->viet_qr_url;
-        $bankInfo = config('shop.bank_transfer');
-
-        return view('shop.checkout.success', compact('order', 'vietQrUrl', 'bankInfo'));
+        return view('shop.checkout.success', compact('order'));
     }
 }

@@ -64,17 +64,17 @@
                 <input type="hidden" name="trash" value="1">
             @endif
 
-            <div class="col-12 col-md-6 col-lg-3">
+            <div class="col-12 col-md-6 col-lg-4 col-xl-2">
                 <label for="filter-kw" class="form-label small fw-medium text-muted mb-1">Từ khóa</label>
                 <input type="search"
                        id="filter-kw"
                        name="kw"
                        value="{{ $kw }}"
                        class="form-control form-control-sm"
-                       placeholder="Tên giày, Style Code, Silhouette...">
+                       placeholder="Tên giày, mã sản phẩm...">
             </div>
 
-            <div class="col-6 col-md-3 col-lg-2">
+            <div class="col-6 col-md-3 col-lg-4 col-xl-2">
                 <label for="filter-brand" class="form-label small fw-medium text-muted mb-1">Thương hiệu</label>
                 <select id="filter-brand" name="brand_id" class="form-select form-select-sm">
                     <option value="">Tất cả hãng</option>
@@ -86,7 +86,7 @@
                 </select>
             </div>
 
-            <div class="col-6 col-md-3 col-lg-2">
+            <div class="col-6 col-md-3 col-lg-4 col-xl-2">
                 <label for="filter-category" class="form-label small fw-medium text-muted mb-1">Danh mục</label>
                 <select id="filter-category" name="category_id" class="form-select form-select-sm">
                     <option value="">Tất cả danh mục</option>
@@ -98,7 +98,7 @@
                 </select>
             </div>
 
-            <div class="col-6 col-md-3 col-lg-2">
+            <div class="col-6 col-md-4 col-lg-4 col-xl-2">
                 <label for="filter-status" class="form-label small fw-medium text-muted mb-1">Trạng thái</label>
                 <select id="filter-status" name="status" class="form-select form-select-sm">
                     <option value="">Tất cả</option>
@@ -108,7 +108,7 @@
                 </select>
             </div>
 
-            <div class="col-6 col-md-3 col-lg-1">
+            <div class="col-6 col-md-4 col-lg-4 col-xl-2">
                 <label for="filter-gender" class="form-label small fw-medium text-muted mb-1">Giới tính</label>
                 <select id="filter-gender" name="gender" class="form-select form-select-sm">
                     <option value="">Tất cả</option>
@@ -118,7 +118,7 @@
                 </select>
             </div>
 
-            <div class="col-12 col-md-6 col-lg-2 d-flex gap-2">
+            <div class="col-12 col-md-4 col-lg-4 col-xl-2 d-flex gap-2">
                 <button type="submit" class="btn btn-sm btn-sh-primary flex-grow-1">
                     <i class="bi bi-funnel me-1"></i> Lọc
                 </button>

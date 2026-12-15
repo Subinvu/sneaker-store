@@ -201,7 +201,7 @@
                     <i class="bi bi-shield-lock fs-4 text-dark"></i>
                     <div>
                         <div class="fw-semibold small">Thanh toán an toàn</div>
-                        <div class="text-muted" style="font-size:0.8rem;">COD kiểm hàng & chuyển khoản QR</div>
+                        <div class="text-muted" style="font-size:0.8rem;">Kiểm tra hàng &amp; thanh toán COD</div>
                     </div>
                 </div>
             </div>

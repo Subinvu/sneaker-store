@@ -213,11 +213,7 @@
                     <div class="col-12 col-md-6">
                         <div class="text-muted mb-1">Phương thức thanh toán</div>
                         <div class="fw-medium text-dark">
-                            @if($order->payment_method === 'bank_transfer')
-                                <i class="bi bi-qr-code me-1"></i> Chuyển khoản ngân hàng (VietQR)
-                            @else
-                                <i class="bi bi-cash-stack me-1"></i> Thanh toán khi nhận hàng (COD)
-                            @endif
+                            <i class="bi bi-cash-stack me-1"></i> Thanh toán khi nhận hàng (COD)
                         </div>
                     </div>
 

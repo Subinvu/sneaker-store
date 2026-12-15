@@ -28,7 +28,7 @@
                     <li>Hướng dẫn chọn Size EU / US / CM</li>
                     <li>Chính sách đổi trả trong 7 ngày</li>
                     <li>Cam kết chính hãng 100%</li>
-                    <li>Thanh toán COD &amp; Chuyển khoản QR</li>
+                    <li>Thanh toán khi nhận hàng (COD)</li>
                 </ul>
             </div>
 
