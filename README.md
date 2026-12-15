@@ -2,19 +2,18 @@
 
 > Đồ án môn **Lập trình Mã nguồn mở (PHP / Laravel)** — Khoa Công nghệ Thông tin, Trường Đại học Công Thương TP.HCM (**HUIT**).
 
-**SneakerHub** là hệ thống bán giày Sneaker chính hãng đa thương hiệu (Nike, Air Jordan, Adidas, New Balance, Puma, Ananas) xây dựng trên **Laravel 12 + Bootstrap 5.3 + MySQL 8.4**, áp dụng phong cách giao diện **Monochrome bo nhẹ tối giản (8–10px)** và tách biệt rõ 2 phân hệ **Khách hàng (Storefront)** & **Quản trị viên (Admin Panel)**.
+**SneakerHub** là hệ thống bán giày Sneaker chính hãng đa thương hiệu (**8 hãng / 24 mẫu giày**: Nike, Air Jordan, Adidas, New Balance, Puma, Vans, Converse, Ananas) xây dựng trên **Laravel 12 + Bootstrap 5.3 + MySQL 8.4**, áp dụng phong cách giao diện **Monochrome bo nhẹ tối giản (8–10px)** và tách biệt rõ 2 phân hệ **Khách hàng (Storefront)** & **Quản trị viên (Admin Panel)**.
 
 ---
 
 ## 1. Công nghệ sử dụng (Tech Stack)
 
-- **Backend**: PHP `8.3` · Laravel `12` · Laravel Breeze (Blade Auth) · Eloquent ORM · Policies & Middleware RBAC
-- **Cơ sở dữ liệu**: MySQL `8.4` (Laragon) với **14 bảng nghiệp vụ** chuẩn hóa (`sneakers`, `sneaker_variants`, `sneaker_images`, `brands`, `categories`, `colors`, `sizes`, `banners`, `coupons`, `orders`, `order_items`, `reviews`, `wishlists`, `users`)
+- **Backend**: PHP `8.3` · Laravel `12` · Laravel Breeze (Blade Auth) · Eloquent ORM · Policies & Middleware RBAC (`CheckRole`, `EnsureUserIsActive`)
+- **Cơ sở dữ liệu**: MySQL `8.4` (Laragon) với **18 migrations** (14 bảng nghiệp vụ chuẩn hóa + bảng nền Laravel)
 - **Frontend**: Blade Templates & Components · Bootstrap `5.3.3` · Bootstrap Icons · Chart.js `4.4` · Vanilla JavaScript (Fetch API / AJAX)
 - **Tích hợp bên ngoài**:
-  - API Hành chính Việt Nam (`provinces.open-api.vn`) qua Server Proxy có **Cache 7 ngày**, `retry`, `throttle:60,1` và fallback nhập tay khi mất mạng
-  - **VietQR** tạo mã QR chuyển khoản ngân hàng tự động theo mã đơn & tổng tiền
-- **Kiểm thử tự động**: PHPUnit chạy độc lập trên SQLite `:memory:` (**80 Feature/Unit tests xanh 100%**)
+  - API Hành chính Việt Nam **v2** (`provinces.open-api.vn/api/v2`, mô hình 2 cấp **34 Tỉnh/TP → Phường/Xã/Đặc khu**) qua Server Proxy có **Cache 7 ngày**, `retry`, `throttle:60,1` và dữ liệu dự phòng cục bộ (`database/data/vn-locations-v2.json`) khi mất kết nối
+- **Kiểm thử tự động**: PHPUnit chạy độc lập trên SQLite `:memory:` (**88 Feature/Unit tests — 746 assertions xanh 100%**)
 
 ---
 
@@ -26,19 +25,19 @@
 - **Tìm kiếm Live AJAX (`/api/sneakers/search`)**: Debounce `300ms` + `AbortController`, hiển thị tối đa 6 gợi ý ngay trên Navbar.
 - **Chi tiết sản phẩm (`/sneakers/{slug}` — PDP)**: Gallery ảnh lọc theo màu sắc, lưới chọn Size (gạch chéo size hết hàng, cảnh báo sắp hết `stock <= 3`), hộp tư vấn form giày (`fit_note`), **Modal Bảng quy đổi Size (EU / US / UK / CM)** từ CSDL, sản phẩm liên quan.
 - **Wishlist AJAX (`/wishlist`)**: Quan hệ N–N `wishlists`, thả tim/bỏ tim không reload trang.
-- **Đánh giá xác thực (`POST /sneakers/{sneaker}/reviews`)**: Thống kê sao trung bình, tỷ lệ cảm nhận form giày và tự động gắn huy hiệu **"Đã mua hàng"** nếu khách có đơn `completed` chứa sản phẩm.
-- **Giỏ hàng & Mã giảm giá AJAX (`/cart`)**: Lưu trên Session đồng bộ tồn kho thực tế, tăng/giảm/xóa món và áp/gỡ mã giảm giá tức thì; tự tính miễn phí vận chuyển từ `2.000.000 ₫` (dưới ngưỡng `35.000 ₫`).
-- **Thanh toán an toàn (`/checkout`)**: Chọn Tỉnh/Quận/Phường qua API proxy, đặt hàng nguyên tử trong `DB::transaction()` + `lockForUpdate()`, trừ kho, tăng lượt dùng voucher, lưu snapshot `order_items`, hỗ trợ **COD** & **Chuyển khoản VietQR**.
-- **Đơn hàng của tôi (`/my-orders`)**: Bảo vệ sở hữu bằng `OrderPolicy` (`403 Forbidden` khi truy cập đơn người khác), cho phép khách hủy đơn ở trạng thái `pending` và tự hoàn kho nguyên tử.
+- **Đánh giá xác thực (`POST /sneakers/{sneaker}/reviews`)**: Thống kê sao trung bình, tỷ lệ cảm nhận form giày và siết chặt chỉ tài khoản có đơn hàng `completed` chứa sản phẩm mới được gửi/cập nhật đánh giá kèm huy hiệu **"Đã mua hàng"**.
+- **Giỏ hàng & Mã giảm giá AJAX (`/cart`)**: Lưu trên Session đồng bộ tồn kho thực tế (giới hạn tối đa 10 đôi/biến thể, cảnh báo vượt tồn kho), tăng/giảm/xóa món và áp/gỡ mã giảm giá tức thì; tự tính miễn phí vận chuyển từ `2.000.000 ₫` (dưới ngưỡng `35.000 ₫`).
+- **Thanh toán an toàn (`/checkout`)**: Chọn Tỉnh/Thành phố → Phường/Xã/Đặc khu qua API proxy v2, đặt hàng nguyên tử trong `DB::transaction()` + `lockForUpdate()`, trừ kho (tự đồng bộ trạng thái `out_of_stock` khi hết hàng), kiểm tra lại & tăng lượt dùng voucher, lưu snapshot `order_items`, hỗ trợ **thanh toán khi nhận hàng (COD)**.
+- **Đơn hàng của tôi (`/my-orders`)**: Bảo vệ sở hữu bằng `OrderPolicy` (`403 Forbidden` khi truy cập đơn người khác), cho phép khách hủy đơn ở trạng thái `pending` (tự hoàn kho + hoàn lượt coupon nguyên tử) và điều hướng trực tiếp sang đánh giá sản phẩm khi đơn hoàn thành.
 
 ### B. Phân hệ Quản trị viên (Admin Panel — `/admin`, yêu cầu `auth` + `role:admin`)
-- **Dashboard Thống kê (`/admin/dashboard`)**: Các thẻ KPI tổng quan, **Biểu đồ doanh thu 14 ngày** (Chart.js + `SUM(oi.line_total)` + `GROUP BY DATE`), Top 5 sản phẩm bán chạy, biến thể sắp hết hàng, **Khách hàng VIP** (`GROUP BY` + `HAVING >= 3.000.000₫`), **Sản phẩm chưa từng bán** (`LEFT JOIN ... IS NULL`) và đơn hàng gần nhất.
-- **Quản lý Sneaker (`/admin/sneakers`)**: CRUD sản phẩm, quản lý động **Biến thể Màu × Size × SKU × Giá riêng × Tồn kho**, upload ảnh đại diện + nhiều ảnh Gallery có preview & xóa lẻ, Custom Rule `NoForbiddenWords`, **Thùng rác `SoftDeletes`** (`?trash=1`, khôi phục & xóa vĩnh viễn dọn file ảnh).
+- **Dashboard Thống kê (`/admin/dashboard`)**: Các thẻ KPI tổng quan, **Biểu đồ doanh thu 14 ngày** (Chart.js + `SUM(orders.total_amount)` + `GROUP BY DATE` khớp tuyệt đối với KPI), Top 5 sản phẩm bán chạy, biến thể sắp hết hàng (lọc bỏ sản phẩm xóa mềm), **Khách hàng VIP** (`GROUP BY` + `HAVING >= 3.000.000₫`), **Sản phẩm chưa từng bán** (`LEFT JOIN ... IS NULL`) và đơn hàng gần nhất.
+- **Quản lý Sneaker (`/admin/sneakers`)**: CRUD sản phẩm, tự động sinh toàn bộ mã (`style_code`, `slug`, `SKU`), quản lý động **Biến thể Màu × Size × Giá riêng × Tồn kho** (tự mở bán lại khi nhập thêm hàng cho sản phẩm hết hàng), upload ảnh đại diện + nhiều ảnh Gallery có preview & xóa lẻ, Custom Rule `NoForbiddenWords`, **Thùng rác `SoftDeletes`** (`?trash=1`, khôi phục & xóa vĩnh viễn dọn file ảnh).
 - **Quản lý Thương hiệu & Danh mục (`/admin/brands`, `/admin/categories`)**: CRUD đầy đủ, tự sinh slug duy nhất, upload/gỡ logo thương hiệu, `withCount('sneakers')` và xóa an toàn `nullOnDelete()`.
 - **Quản lý Banner (`/admin/banners`)**: CRUD banner cho đủ 3 vị trí (`hero`, `promo_bar`, `mid_section`), bật/tắt bằng **AJAX `PATCH`** phản ánh tức thì ra trang chủ.
-- **Quản lý Mã giảm giá (`/admin/coupons`)**: CRUD mã `%` / tiền mặt cố định, áp trần giảm tối đa, giới hạn lượt dùng, khoảng thời gian hiệu lực và lọc theo trạng thái.
-- **Quản lý Đơn hàng (`/admin/orders`)**: Lọc đa tiêu chí (mã đơn/khách/SĐT, trạng thái đơn, trạng thái thanh toán, khoảng ngày), xử lý theo **Order State Machine** (`pending → confirmed → shipping → completed`), đơn COD hoàn thành tự chuyển `paid`, hủy đơn hoàn kho **đúng 1 lần** & tự đổi `paid → refunded`.
-- **Quản lý Tài khoản & Đánh giá (`/admin/users`, `/admin/reviews`)**: Khóa/mở tài khoản bằng AJAX (cấm tự khóa chính mình, chặn đăng nhập tại `LoginRequest`); duyệt ẩn/hiện AJAX hoặc xóa đánh giá vi phạm.
+- **Quản lý Mã giảm giá (`/admin/coupons`)**: CRUD mã `%` / tiền mặt cố định (do Admin tự đặt mã), áp trần giảm tối đa, giới hạn lượt dùng, khoảng thời gian hiệu lực và lọc theo trạng thái.
+- **Quản lý Đơn hàng (`/admin/orders`)**: Lọc đa tiêu chí (mã đơn/khách/SĐT, trạng thái đơn, trạng thái thanh toán, khoảng ngày), xử lý theo **Order State Machine** (`pending → confirmed → shipping → completed`), đơn COD hoàn thành tự chuyển `paid`, hủy đơn hoàn kho + hoàn lượt mã giảm giá **đúng 1 lần** & tự đổi `paid → refunded`.
+- **Quản lý Tài khoản & Đánh giá (`/admin/users`, `/admin/reviews`)**: Khóa/mở tài khoản bằng AJAX (cấm tự khóa chính mình, tự động đăng xuất ngay tài khoản bị khóa qua `EnsureUserIsActive` và chặn đăng nhập tại `LoginRequest`); duyệt ẩn/hiện AJAX hoặc xóa đánh giá vi phạm.
 
 ---
 
@@ -50,7 +49,7 @@
 | **Thành viên 2** | Admin CRUD Sản phẩm Sneaker, quản lý biến thể động Màu × Size × SKU, Upload Thumbnail & Gallery, Custom Rule `NoForbiddenWords`, Thùng rác `SoftDeletes` |
 | **Thành viên 3** | Admin CRUD Thương hiệu, Danh mục, Banner (AJAX toggle), Mã giảm giá, Tài khoản, Duyệt Đánh giá và mở rộng Dashboard SQL Aggregates (Chart.js 14 ngày, Khách VIP, SP chưa từng bán) |
 | **Thành viên 4** | Storefront PLP lọc đa tiêu chí + Offcanvas Mobile, Tìm kiếm Live AJAX, PDP + Gallery theo màu + Lưới Size + Modal Bảng Size, Wishlist AJAX (N–N), Đánh giá xác thực *"Đã mua hàng"* |
-| **Thành viên 5** | Giỏ hàng & Voucher AJAX, Proxy API Hành chính Việt Nam (Cache 7 ngày + Fallback), Checkout nguyên tử (`DB::transaction` + `lockForUpdate`) + VietQR, Đơn hàng khách hàng (`OrderPolicy`) & Quản lý Đơn hàng Admin (State Machine) |
+| **Thành viên 5** | Giỏ hàng & Voucher AJAX, Proxy API Hành chính Việt Nam v2 (Cache 7 ngày + Snapshot cục bộ), Checkout nguyên tử COD (`DB::transaction` + `lockForUpdate`), Đơn hàng khách hàng (`OrderPolicy`) & Quản lý Đơn hàng Admin (State Machine) |
 
 > Chi tiết kiến trúc CSDL, sơ đồ nghiệp vụ và quy ước nhóm xem tại [TEAM_GUIDE.md](./TEAM_GUIDE.md).
 
@@ -73,7 +72,7 @@
    composer install
    copy .env.example .env
    ```
-4. Khởi tạo khóa ứng dụng, chạy migration + dữ liệu mẫu (kèm 18 ảnh offline) và nối thư mục `storage`:
+4. Khởi tạo khóa ứng dụng, chạy migration + dữ liệu mẫu (24 mẫu giày & 28 ảnh offline) và nối thư mục `storage`:
    ```bash
    php artisan key:generate
    php artisan migrate:fresh --seed
@@ -118,6 +117,7 @@ php artisan test --filter=AdminSneakerTest
 php artisan test --filter=ShopCatalogTest
 php artisan test --filter=ShopAndAdminOrderFlowTest
 php artisan test --filter=FullSystemIntegrationTest
+php artisan test --filter=ProductionPolishAndBusinessRulesTest
 ```
 
 ---
@@ -130,16 +130,17 @@ sneaker-store/
 │   ├── Http/
 │   │   ├── Controllers/Admin/   # Dashboard, Sneaker, Brand, Category, Banner, Coupon, Order, User, Review
 │   │   ├── Controllers/Shop/    # Home, Product, Wishlist, Review, Cart, Checkout, LocationApi, AccountOrder
-│   │   ├── Middleware/          # CheckRole (RBAC admin/customer + is_active)
+│   │   ├── Middleware/          # CheckRole (RBAC admin/customer), EnsureUserIsActive (đăng xuất user bị khóa)
 │   │   └── Requests/            # 10 FormRequest tiếng Việt (Admin & Shop)
 │   ├── Models/                  # 13 Eloquent Models
 │   ├── Policies/                # OrderPolicy (phân quyền sở hữu & hủy đơn)
 │   ├── Rules/                   # NoForbiddenWords (Custom ValidationRule)
 │   └── Services/                # CartService, OrderService (Transaction + lockForUpdate + State Machine)
 ├── database/
+│   ├── data/                    # vn-locations-v2.json (34 Tỉnh/TP -> Phường/Xã dự phòng offline)
 │   ├── factories/               # Brand, Category, Sneaker, User
-│   ├── migrations/              # 14 bảng SneakerHub + 3 bảng nền Laravel
-│   └── seeders/                 # User, Catalog, Sneaker, OrderAndReview
+│   ├── migrations/              # 15 migrations SneakerHub + 3 migrations nền Laravel
+│   └── seeders/                 # User, Catalog, Sneaker (24 mẫu), OrderAndReview
 ├── public/
 │   ├── css/                     # sneakerhub.css, admin.css (Monochrome Design System)
 │   └── js/                      # shop-interactions.js, pdp.js
@@ -148,5 +149,5 @@ sneaker-store/
 │   ├── shop/                    # Layouts, Partials, Home, Products, Wishlist, Cart, Checkout, Orders
 │   ├── auth/ & profile/ & errors/
 │   └── components/              # x-alert, x-input, x-status-badge, x-sneaker-card
-└── tests/Feature/               # 80+ Feature Tests (bao gồm test liên thông 5 phân hệ)
+└── tests/Feature/               # 88 Feature/Unit Tests (746 assertions)
 ```
