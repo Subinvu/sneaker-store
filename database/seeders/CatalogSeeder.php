@@ -163,6 +163,16 @@ class CatalogSeeder extends Seeder
                 'sort_order' => 1,
                 'is_active' => true,
             ],
+            [
+                'title' => 'Mid-Season Sneaker Sale — Giảm đến 20%',
+                'subtitle' => 'Nhập mã SNEAKER10 giảm thêm 10% (tối đa 350.000₫) cho đơn từ 1.000.000₫',
+                'image_path' => 'banners/promo-sale.jpg',
+                'link_url' => '/sneakers?sale=1',
+                'button_text' => 'Xem ưu đãi ngay',
+                'position' => 'mid_section',
+                'sort_order' => 1,
+                'is_active' => true,
+            ],
         ];
 
         foreach ($banners as $bn) {

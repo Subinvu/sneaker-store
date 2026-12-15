@@ -160,7 +160,7 @@
 
         const positionHints = {
             promo_bar: 'Vị trí Thanh khuyến mãi ngoài trang chủ chỉ hiển thị tiêu đề và nút liên kết trên dải đen đầu trang (không hiển thị ảnh). Ảnh tải lên dùng để minh họa trong quản trị hoặc dự phòng khi chuyển sang vị trí khác.',
-            mid_section: 'Vị trí Khu vực giữa trang dùng cho khối quảng bá ở giữa trang chủ (khi giao diện trang chủ bật khu vực này).',
+            mid_section: 'Vị trí Khu vực giữa trang hiển thị khối quảng bá ở giữa trang chủ (giữa mục Sản phẩm nổi bật và Đang ưu đãi giá tốt).',
         };
 
         function syncPositionNote() {

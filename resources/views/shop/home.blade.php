@@ -107,6 +107,40 @@
         </div>
     </section>
 
+    {{-- 3.5. Banner quảng bá giữa trang (position = mid_section) --}}
+    @if(isset($midBanners) && $midBanners->isNotEmpty())
+        <section class="container mb-5">
+            <div class="row g-3 g-md-4">
+                @foreach($midBanners as $banner)
+                    <div class="{{ $midBanners->count() > 1 ? 'col-12 col-lg-6' : 'col-12' }}">
+                        <div class="sh-mid-banner">
+                            <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" loading="lazy">
+                            <div class="sh-hero-overlay">
+                                <div class="p-4 p-md-5 text-white" style="max-width: 540px;">
+                                    <div class="text-uppercase small fw-semibold mb-1 opacity-75" style="letter-spacing:0.12em;">
+                                        Special Spotlight
+                                    </div>
+                                    <h2 class="h3 fw-bold mb-2" style="letter-spacing:-0.02em;">
+                                        {{ $banner->title }}
+                                    </h2>
+                                    @if($banner->subtitle)
+                                        <p class="small mb-3 text-white-50">{{ $banner->subtitle }}</p>
+                                    @endif
+                                    @if($banner->button_text)
+                                        <a href="{{ $banner->link_url ?? route('shop.products.index') }}"
+                                           class="btn btn-sm bg-white text-dark fw-semibold px-3 py-2 rounded-3">
+                                            {{ $banner->button_text }} <i class="bi bi-arrow-right ms-1"></i>
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- 4. Ưu đãi giảm giá --}}
     @if($saleSneakers->isNotEmpty())
         <section class="container mb-5">

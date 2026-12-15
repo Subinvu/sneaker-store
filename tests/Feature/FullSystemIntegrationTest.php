@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Color;
@@ -204,5 +205,36 @@ class FullSystemIntegrationTest extends TestCase
             ->assertOk()
             ->assertSee($order->order_code)
             ->assertSee('New Balance 550 White Grey');
+    }
+
+    public function test_mid_section_banner_syncs_between_admin_ajax_toggle_and_homepage(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $midBanner = Banner::create([
+            'title' => 'Mid-Season Spotlight Banner',
+            'subtitle' => 'Ưu đãi giữa trang chủ',
+            'image_path' => 'banners/promo-sale.jpg',
+            'link_url' => '/sneakers?sale=1',
+            'button_text' => 'Xem ưu đãi',
+            'position' => 'mid_section',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        // Khi bật -> hiển thị trên trang chủ
+        $this->get(route('shop.home'))
+            ->assertOk()
+            ->assertSee('Mid-Season Spotlight Banner');
+
+        // Admin tắt bằng AJAX -> trang chủ tự ẩn ngay
+        $this->actingAs($admin)
+            ->patchJson(route('admin.banners.toggle', $midBanner))
+            ->assertOk()
+            ->assertJson(['ok' => true, 'is_active' => false]);
+
+        $this->get(route('shop.home'))
+            ->assertOk()
+            ->assertDontSee('Mid-Season Spotlight Banner');
     }
 }

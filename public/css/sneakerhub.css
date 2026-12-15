@@ -212,6 +212,37 @@ a {
   align-items: center;
 }
 
+/* Mid-section Promotional Banner */
+.sh-mid-banner {
+  position: relative;
+  border-radius: var(--sh-radius-lg);
+  overflow: hidden;
+  background-color: #18181b;
+  min-height: 240px;
+}
+
+.sh-mid-banner img {
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
+  filter: brightness(0.72);
+  transition: transform 0.35s ease;
+}
+
+.sh-mid-banner:hover img {
+  transform: scale(1.02);
+}
+
+@media (max-width: 767.98px) {
+  .sh-mid-banner {
+    min-height: 210px;
+  }
+
+  .sh-mid-banner img {
+    height: 220px;
+  }
+}
+
 /* Brand pills strip */
 .sh-brand-pill {
   display: inline-flex;
