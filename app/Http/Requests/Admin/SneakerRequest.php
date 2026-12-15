@@ -161,7 +161,7 @@ class SneakerRequest extends FormRequest
                         if (isset($seenCombos[$comboKey])) {
                             $validator->errors()->add(
                                 "variants.{$key}.size_id",
-                                "Biến thể dòng #{$rowNumber} bị trùng cặp Màu sắc và Size với dòng #{$seenCombos[$comboKey]}."
+                                "Biến thể dòng #{$rowNumber} trùng cặp màu sắc và kích cỡ với dòng #{$seenCombos[$comboKey]}."
                             );
                         } else {
                             $seenCombos[$comboKey] = $rowNumber;
@@ -173,7 +173,7 @@ class SneakerRequest extends FormRequest
                         if (isset($seenSkus[$sku])) {
                             $validator->errors()->add(
                                 "variants.{$key}.sku",
-                                "Mã SKU \"{$sku}\" ở dòng #{$rowNumber} bị trùng với dòng #{$seenSkus[$sku]}."
+                                "Mã SKU \"{$sku}\" ở dòng #{$rowNumber} trùng với dòng #{$seenSkus[$sku]}."
                             );
                         } else {
                             $seenSkus[$sku] = $rowNumber;
@@ -186,7 +186,7 @@ class SneakerRequest extends FormRequest
                             if ($duplicateInDb) {
                                 $validator->errors()->add(
                                     "variants.{$key}.sku",
-                                    "Mã SKU \"{$sku}\" ở dòng #{$rowNumber} đã tồn tại trong hệ thống."
+                                    "Mã SKU \"{$sku}\" ở dòng #{$rowNumber} đã tồn tại."
                                 );
                             }
                         }
@@ -206,32 +206,32 @@ class SneakerRequest extends FormRequest
             'string' => ':attribute phải là chuỗi ký tự hợp lệ.',
             'integer' => ':attribute phải là số nguyên.',
             'numeric' => ':attribute phải là chữ số.',
-            'min' => ':attribute chưa đạt giá trị tối thiểu (:min).',
-            'max' => ':attribute vượt quá giới hạn cho phép (:max).',
-            'unique' => ':attribute đã tồn tại trong hệ thống, vui lòng chọn giá trị khác.',
-            'exists' => ':attribute được chọn không hợp lệ.',
-            'in' => ':attribute không nằm trong danh sách giá trị cho phép.',
+            'min' => ':attribute chưa đạt giá trị tối thiểu :min.',
+            'max' => ':attribute vượt quá giới hạn :max.',
+            'unique' => ':attribute đã tồn tại, hãy nhập giá trị khác.',
+            'exists' => ':attribute không hợp lệ.',
+            'in' => ':attribute không hợp lệ.',
             'date' => ':attribute phải là ngày hợp lệ.',
-            'image' => ':attribute bắt buộc phải là tệp hình ảnh.',
+            'image' => ':attribute phải là tệp hình ảnh.',
             'mimes' => ':attribute chỉ chấp nhận định dạng JPG, JPEG, PNG hoặc WEBP.',
             'name.min' => 'Tên sản phẩm phải có ít nhất :min ký tự.',
             'name.max' => 'Tên sản phẩm không được vượt quá :max ký tự.',
-            'slug.max' => 'Đường dẫn (Slug) không được vượt quá :max ký tự.',
-            'slug.regex' => 'Đường dẫn (Slug) chỉ được chứa chữ thường không dấu, số và dấu gạch ngang.',
-            'style_code.max' => 'Mã sản phẩm (Style Code) không được vượt quá :max ký tự.',
+            'slug.max' => 'Đường dẫn không được vượt quá :max ký tự.',
+            'slug.regex' => 'Đường dẫn chỉ gồm chữ thường không dấu, số và dấu gạch ngang.',
+            'style_code.max' => 'Mã sản phẩm không được vượt quá :max ký tự.',
             'price.min' => 'Giá gốc tối thiểu là :min ₫.',
             'price.max' => 'Giá gốc không được vượt quá :max ₫.',
             'sale_price.min' => 'Giá khuyến mãi tối thiểu là :min ₫.',
-            'sale_price.lt' => 'Giá khuyến mãi phải nhỏ hơn Giá gốc.',
-            'thumbnail.max' => 'Ảnh đại diện không được lớn hơn 2MB (2048 KB).',
-            'gallery.max' => 'Thư viện ảnh Gallery chỉ được chọn tối đa :max ảnh mỗi lần tải lên.',
-            'gallery.*.max' => 'Mỗi ảnh Gallery không được lớn hơn 2MB (2048 KB).',
-            'variants.*.color_id.required' => 'Vui lòng chọn Màu sắc cho từng dòng biến thể.',
-            'variants.*.size_id.required' => 'Vui lòng chọn Size cho từng dòng biến thể.',
-            'variants.*.sku.required' => 'Vui lòng nhập Mã SKU cho từng dòng biến thể.',
+            'sale_price.lt' => 'Giá khuyến mãi phải nhỏ hơn giá gốc.',
+            'thumbnail.max' => 'Ảnh đại diện không được vượt quá 2MB.',
+            'gallery.max' => 'Thư viện ảnh chỉ nhận tối đa :max ảnh mỗi lần tải lên.',
+            'gallery.*.max' => 'Mỗi ảnh chi tiết không được vượt quá 2MB.',
+            'variants.*.color_id.required' => 'Chọn màu sắc cho dòng biến thể.',
+            'variants.*.size_id.required' => 'Chọn kích cỡ cho dòng biến thể.',
+            'variants.*.sku.required' => 'Nhập mã SKU cho dòng biến thể.',
             'variants.*.sku.max' => 'Mã SKU biến thể không được vượt quá :max ký tự.',
             'variants.*.price_override.min' => 'Giá riêng biến thể tối thiểu là :min ₫.',
-            'variants.*.stock.required' => 'Vui lòng nhập số lượng tồn kho cho từng dòng biến thể.',
+            'variants.*.stock.required' => 'Nhập tồn kho cho dòng biến thể.',
             'variants.*.stock.min' => 'Tồn kho biến thể không được nhỏ hơn 0.',
         ];
     }
@@ -245,26 +245,26 @@ class SneakerRequest extends FormRequest
             'brand_id' => 'Thương hiệu',
             'category_id' => 'Danh mục',
             'name' => 'Tên sản phẩm',
-            'slug' => 'Đường dẫn (Slug)',
-            'style_code' => 'Mã sản phẩm (Style Code)',
-            'silhouette' => 'Dòng giày (Silhouette)',
+            'slug' => 'Đường dẫn',
+            'style_code' => 'Mã sản phẩm',
+            'silhouette' => 'Dòng giày',
             'gender' => 'Giới tính',
-            'fit_note' => 'Tư vấn form giày',
+            'fit_note' => 'Form giày',
             'upper_material' => 'Chất liệu thân giày',
             'price' => 'Giá gốc',
             'sale_price' => 'Giá khuyến mãi',
             'release_date' => 'Ngày phát hành',
-            'description' => 'Mô tả sản phẩm',
+            'description' => 'Mô tả',
             'status' => 'Trạng thái',
             'is_featured' => 'Sản phẩm nổi bật',
             'thumbnail' => 'Ảnh đại diện',
-            'gallery' => 'Thư viện ảnh Gallery',
-            'gallery.*' => 'Ảnh Gallery',
-            'gallery_color_id' => 'Màu gắn cho ảnh Gallery',
-            'gallery_caption' => 'Chú thích ảnh Gallery',
+            'gallery' => 'Thư viện ảnh',
+            'gallery.*' => 'Ảnh chi tiết',
+            'gallery_color_id' => 'Màu gắn cho ảnh',
+            'gallery_caption' => 'Chú thích ảnh',
             'variants' => 'Danh sách biến thể',
             'variants.*.color_id' => 'Màu sắc biến thể',
-            'variants.*.size_id' => 'Size biến thể',
+            'variants.*.size_id' => 'Kích cỡ biến thể',
             'variants.*.sku' => 'Mã SKU biến thể',
             'variants.*.price_override' => 'Giá riêng biến thể',
             'variants.*.stock' => 'Tồn kho biến thể',

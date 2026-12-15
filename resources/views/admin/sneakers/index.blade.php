@@ -1,16 +1,16 @@
 @extends('admin.layouts.main')
 
-@section('title', ($isTrash ? 'Thùng rác Sneaker' : 'Quản lý sản phẩm Sneaker') . ' — SneakerHub Admin')
-@section('page_title', $isTrash ? 'Thùng rác sản phẩm Sneaker' : 'Sản phẩm Sneaker')
+@section('title', ($isTrash ? 'Thùng rác sản phẩm' : 'Quản lý sản phẩm') . ' | SneakerHub')
+@section('page_title', $isTrash ? 'Thùng rác sản phẩm' : 'Quản lý sản phẩm')
 
 @section('breadcrumb')
     @if($isTrash)
         <li class="breadcrumb-item">
-            <a href="{{ route('admin.sneakers.index') }}" class="text-muted">Sản phẩm Sneaker</a>
+            <a href="{{ route('admin.sneakers.index') }}" class="text-muted">Sản phẩm</a>
         </li>
         <li class="breadcrumb-item active">Thùng rác</li>
     @else
-        <li class="breadcrumb-item active">Sản phẩm Sneaker</li>
+        <li class="breadcrumb-item active">Sản phẩm</li>
     @endif
 @endsection
 
@@ -25,20 +25,10 @@
         $hasFilters = $kw !== '' || $brandId || $categoryId || $status || $gender;
     @endphp
 
-    {{-- Header & Nút hành động --}}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-            <h1 class="h4 fw-bold mb-1">
-                {{ $isTrash ? 'Thùng rác Sneaker (Đã xóa mềm)' : 'Danh sách sản phẩm Sneaker' }}
-            </h1>
-            <p class="text-muted small mb-0">
-                @if($isTrash)
-                    Các sản phẩm đã xóa mềm vẫn giữ nguyên hình ảnh để khôi phục. Xóa vĩnh viễn sẽ dọn sạch file ảnh trên máy chủ.
-                @else
-                    Quản lý mẫu giày, biến thể Màu × Size × SKU, tồn kho và thư viện hình ảnh.
-                @endif
-            </p>
-        </div>
+        <h1 class="h4 fw-bold mb-0">
+            {{ $isTrash ? 'Thùng rác sản phẩm' : 'Danh sách sản phẩm' }}
+        </h1>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
             @if($isTrash)
@@ -57,7 +47,6 @@
         </div>
     </div>
 
-    {{-- Bộ lọc đa tiêu chí --}}
     <div class="admin-card p-3 mb-3">
         <form method="GET" action="{{ route('admin.sneakers.index') }}" class="row g-2 align-items-end">
             @if($isTrash)
@@ -71,7 +60,7 @@
                        name="kw"
                        value="{{ $kw }}"
                        class="form-control form-control-sm"
-                       placeholder="Tên giày, Style Code, Silhouette...">
+                       placeholder="Tên giày, mã sản phẩm, dòng giày">
             </div>
 
             <div class="col-6 col-md-3 col-lg-2">
@@ -133,13 +122,12 @@
         </form>
     </div>
 
-    {{-- Bảng danh sách sản phẩm --}}
     <div class="admin-card overflow-hidden">
         <div class="px-3 py-2 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 bg-light bg-opacity-50">
             <span class="small text-muted">
-                Hiển thị <strong>{{ $sneakers->count() }}</strong> / <strong>{{ $sneakers->total() }}</strong> sản phẩm
+                Hiển thị {{ $sneakers->count() }} / {{ $sneakers->total() }} sản phẩm
                 @if($hasFilters)
-                    <span class="text-dark">(đang áp dụng bộ lọc)</span>
+                    (đang lọc)
                 @endif
             </span>
             @if($sneakers->hasPages())
@@ -256,7 +244,7 @@
                                             @csrf
                                             <button type="submit"
                                                     class="btn btn-sm btn-sh-outline py-1 px-2"
-                                                    title="Khôi phục sản phẩm">
+                                                    title="Khôi phục">
                                                 <i class="bi bi-arrow-counterclockwise me-1"></i>Khôi phục
                                             </button>
                                         </form>
@@ -264,7 +252,7 @@
                                         <form method="POST"
                                               action="{{ route('admin.sneakers.force-delete', $sneaker->id) }}"
                                               class="d-inline"
-                                              onsubmit="return confirm('Xóa VĨNH VIỄN sản phẩm này cùng toàn bộ ảnh đại diện & gallery? Thao tác không thể hoàn tác!');">
+                                              onsubmit="return confirm('Xóa vĩnh viễn sản phẩm này? Thao tác không thể hoàn tác.');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"
@@ -295,7 +283,7 @@
                                             @method('DELETE')
                                             <button type="submit"
                                                     class="btn btn-sm btn-outline-danger py-1 px-2"
-                                                    title="Chuyển vào thùng rác">
+                                                    title="Đưa vào thùng rác">
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
@@ -307,15 +295,8 @@
                         <tr>
                             <td colspan="{{ $isTrash ? 8 : 7 }}" class="text-center py-5 text-muted">
                                 <i class="bi {{ $isTrash ? 'bi-trash3' : 'bi-box-seam' }} fs-2 d-block mb-2 opacity-50"></i>
-                                <div class="fw-medium text-dark mb-1">
-                                    {{ $isTrash ? 'Thùng rác đang trống.' : 'Không tìm thấy sản phẩm nào phù hợp.' }}
-                                </div>
-                                <div class="small">
-                                    @if($hasFilters)
-                                        Thử thay đổi hoặc xóa bộ lọc để xem toàn bộ danh sách.
-                                    @elseif(! $isTrash)
-                                        Nhấn <strong>"Thêm sản phẩm"</strong> để tạo đôi Sneaker đầu tiên.
-                                    @endif
+                                <div class="small text-dark">
+                                    {{ $isTrash ? 'Thùng rác đang trống.' : 'Không có sản phẩm phù hợp.' }}
                                 </div>
                             </td>
                         </tr>

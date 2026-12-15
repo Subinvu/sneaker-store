@@ -35,74 +35,54 @@
 @endphp
 
 <div class="row g-4">
-    {{-- CỘT TRÁI: Thông tin cơ bản, Biến thể & Gallery --}}
     <div class="col-lg-8">
-        {{-- 1. Thông tin sản phẩm --}}
         <div class="admin-card p-3 p-md-4 mb-4">
             <div class="sh-eyebrow mb-3">1. Thông tin sản phẩm</div>
 
             <x-input name="name"
-                     label="Tên sản phẩm Sneaker"
+                     label="Tên sản phẩm"
                      :value="$sneaker->name"
                      :required="true"
-                     placeholder="VD: Nike Air Force 1 '07 Triple White" />
+                     placeholder="Nike Air Force 1 '07 Triple White" />
 
             <div class="row g-3">
-                <div class="col-md-7">
-                    <x-input name="slug"
-                             label="Đường dẫn (Slug)"
-                             :value="$sneaker->slug"
-                             placeholder="Để trống để tự động tạo từ tên sản phẩm"
-                             help="Tự động chuẩn hóa không dấu, duy nhất trên toàn hệ thống." />
-                </div>
-                <div class="col-md-5">
+                <div class="col-md-6">
                     <x-input name="style_code"
-                             label="Mã sản phẩm (Style Code)"
+                             label="Mã sản phẩm"
                              :value="$sneaker->style_code"
                              :required="true"
-                             placeholder="VD: CW2288-111" />
+                             placeholder="CW2288-111" />
                 </div>
-            </div>
-
-            <div class="row g-3">
                 <div class="col-md-6">
                     <x-input name="silhouette"
-                             label="Dòng giày (Silhouette)"
+                             label="Dòng giày"
                              :value="$sneaker->silhouette"
-                             placeholder="VD: Air Force 1, Dunk Low, Samba" />
-                </div>
-                <div class="col-md-6">
-                    <x-input name="upper_material"
-                             label="Chất liệu thân giày"
-                             :value="$sneaker->upper_material"
-                             placeholder="VD: Da thật cao cấp, Vải lưới Mesh..." />
+                             placeholder="Air Force 1, Dunk Low, Samba" />
                 </div>
             </div>
 
+            <x-input name="upper_material"
+                     label="Chất liệu thân giày"
+                     :value="$sneaker->upper_material"
+                     placeholder="Da thật, vải lưới" />
+
             <div class="mb-0">
-                <label for="description" class="form-label fw-medium small text-dark mb-1">Mô tả chi tiết</label>
+                <label for="description" class="form-label fw-medium small text-dark mb-1">Mô tả</label>
                 <textarea id="description"
                           name="description"
                           rows="4"
                           class="form-control @error('description') is-invalid @enderror"
-                          placeholder="Giới thiệu thiết kế, chất liệu, công nghệ đệm và gợi ý phối đồ...">{{ old('description', $sneaker->description) }}</textarea>
+                          placeholder="Nhập mô tả sản phẩm">{{ old('description', $sneaker->description) }}</textarea>
                 @error('description')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
         </div>
 
-        {{-- 2. Quản lý Biến thể (Màu × Size × SKU × Tồn kho) --}}
         <div class="admin-card p-3 p-md-4 mb-4" id="variants-section">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
-                    <div class="sh-eyebrow">
-                        2. Biến thể sản phẩm
-                        (<span id="variants-count-badge">{{ count($variantRows) }}</span> dòng)
-                    </div>
-                    <div class="small text-muted">
-                        Mỗi biến thể đại diện cho 1 cặp Màu × Size duy nhất kèm mã SKU và số lượng tồn kho riêng.
-                    </div>
+                <div class="sh-eyebrow">
+                    2. Biến thể sản phẩm (<span id="variants-count-badge">{{ count($variantRows) }}</span>)
                 </div>
                 <button type="button" id="add-variant-btn" class="btn btn-sm btn-sh-primary">
                     <i class="bi bi-plus-lg me-1"></i> Thêm biến thể
@@ -118,9 +98,9 @@
                     <thead>
                         <tr>
                             <th style="min-width: 155px;">Màu sắc <span class="text-danger">*</span></th>
-                            <th style="min-width: 110px;">Size <span class="text-danger">*</span></th>
+                            <th style="min-width: 110px;">Kích cỡ <span class="text-danger">*</span></th>
                             <th style="min-width: 185px;">Mã SKU <span class="text-danger">*</span></th>
-                            <th style="min-width: 125px;">Giá riêng (₫)</th>
+                            <th style="min-width: 125px;">Giá riêng</th>
                             <th style="min-width: 95px;">Tồn kho <span class="text-danger">*</span></th>
                             <th class="text-center" style="width: 72px;">Mở bán</th>
                             <th class="text-center" style="width: 52px;">Xóa</th>
@@ -138,7 +118,7 @@
                                     <input type="hidden" name="variants[{{ $idx }}][id]" value="{{ $row['id'] ?? '' }}">
                                     <select name="variants[{{ $idx }}][color_id]"
                                             class="form-select form-select-sm variant-color @error("variants.{$idx}.color_id") is-invalid @enderror">
-                                        <option value="">-- Chọn màu --</option>
+                                        <option value="">Chọn màu</option>
                                         @foreach($colors as $color)
                                             @php
                                                 $colorCode = strtoupper(substr(str_replace('-', '', $color->slug), 0, 3));
@@ -158,7 +138,7 @@
                                 <td>
                                     <select name="variants[{{ $idx }}][size_id]"
                                             class="form-select form-select-sm variant-size @error("variants.{$idx}.size_id") is-invalid @enderror">
-                                        <option value="">-- Size --</option>
+                                        <option value="">Chọn cỡ</option>
                                         @foreach($sizes as $size)
                                             <option value="{{ $size->id }}"
                                                     data-eu="{{ $size->eu_size }}"
@@ -178,10 +158,10 @@
                                                name="variants[{{ $idx }}][sku]"
                                                value="{{ $row['sku'] ?? '' }}"
                                                class="form-control font-monospace variant-sku @error("variants.{$idx}.sku") is-invalid @enderror"
-                                               placeholder="VD: CW2288-111-TRA-42">
+                                               placeholder="CW2288-111-TRA-42">
                                         <button type="button"
                                                 class="btn btn-outline-secondary btn-auto-sku"
-                                                title="Tự tạo mã SKU từ Style Code + Màu + Size">
+                                                title="Tự tạo mã SKU">
                                             <i class="bi bi-magic"></i>
                                         </button>
                                         @error("variants.{$idx}.sku")
@@ -197,7 +177,7 @@
                                            min="1000"
                                            step="1000"
                                            class="form-control form-control-sm @error("variants.{$idx}.price_override") is-invalid @enderror"
-                                           placeholder="Theo giá cha">
+                                           placeholder="Theo giá gốc">
                                     @error("variants.{$idx}.price_override")
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
@@ -228,7 +208,7 @@
                                 <td class="text-center">
                                     <button type="button"
                                             class="btn btn-sm btn-outline-danger py-1 px-2 btn-remove-variant"
-                                            title="Xóa dòng biến thể">
+                                            title="Xóa dòng">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
                                 </td>
@@ -239,18 +219,17 @@
             </div>
 
             <div id="variants-empty-hint" class="text-muted small text-center py-3 {{ count($variantRows) > 0 ? 'd-none' : '' }}">
-                Chưa có dòng biến thể nào. Bấm <strong>"+ Thêm biến thể"</strong> để thêm Màu × Size × Tồn kho.
+                Chưa có biến thể nào.
             </div>
         </div>
 
-        {{-- 3. Thư viện ảnh Gallery --}}
         <div class="admin-card p-3 p-md-4 mb-4 mb-lg-0" id="gallery-section">
-            <div class="sh-eyebrow mb-3">3. Thư viện ảnh chi tiết (Gallery)</div>
+            <div class="sh-eyebrow mb-3">3. Thư viện ảnh</div>
 
             @if($isEdit && $sneaker->images->isNotEmpty())
                 <div class="mb-3">
                     <div class="small fw-medium text-dark mb-2">
-                        Ảnh Gallery hiện có ({{ $sneaker->images->count() }} ảnh)
+                        Ảnh hiện có ({{ $sneaker->images->count() }})
                     </div>
                     <div class="row g-2">
                         @foreach($sneaker->images as $img)
@@ -264,7 +243,7 @@
                                         <button type="button"
                                                 class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-1 js-delete-gallery-btn"
                                                 data-delete-url="{{ route('admin.sneakers.images.destroy', [$sneaker, $img]) }}"
-                                                title="Xóa ảnh này">
+                                                title="Xóa ảnh">
                                             <i class="bi bi-trash" style="font-size: 0.78rem;"></i>
                                         </button>
                                     </div>
@@ -276,7 +255,7 @@
                                         @elseif($img->caption)
                                             {{ $img->caption }}
                                         @else
-                                            Thứ tự #{{ $img->sort_order }}
+                                            Ảnh #{{ $img->sort_order }}
                                         @endif
                                     </div>
                                 </div>
@@ -290,12 +269,12 @@
             <div class="row g-3 mb-3">
                 <div class="col-md-6">
                     <label for="gallery_color_id" class="form-label fw-medium small text-dark mb-1">
-                        Gắn màu cho ảnh mới tải lên (tùy chọn)
+                        Gắn màu cho ảnh mới
                     </label>
                     <select id="gallery_color_id"
                             name="gallery_color_id"
                             class="form-select form-select-sm @error('gallery_color_id') is-invalid @enderror">
-                        <option value="">-- Chung cho mọi màu --</option>
+                        <option value="">Chung cho mọi màu</option>
                         @foreach($colors as $color)
                             <option value="{{ $color->id }}" @selected((string) old('gallery_color_id') === (string) $color->id)>
                                 {{ $color->name }}
@@ -309,14 +288,14 @@
 
                 <div class="col-md-6">
                     <label for="gallery_caption" class="form-label fw-medium small text-dark mb-1">
-                        Chú thích ảnh mới (tùy chọn)
+                        Chú thích ảnh mới
                     </label>
                     <input type="text"
                            id="gallery_caption"
                            name="gallery_caption"
                            value="{{ old('gallery_caption') }}"
                            class="form-control form-control-sm @error('gallery_caption') is-invalid @enderror"
-                           placeholder="VD: Góc nghiêng, Chi tiết đế giày...">
+                           placeholder="Góc nghiêng, đế giày">
                     @error('gallery_caption')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
@@ -325,7 +304,7 @@
 
             <div class="mb-2">
                 <label for="gallery-input" class="form-label fw-medium small text-dark mb-1">
-                    Tải thêm nhiều ảnh Gallery (tối đa 8 ảnh / lần, JPG/PNG/WEBP ≤ 2MB)
+                    Thêm ảnh chi tiết
                 </label>
                 <input type="file"
                        id="gallery-input"
@@ -333,6 +312,7 @@
                        multiple
                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                        class="form-control form-control-sm @if($errors->has('gallery') || $errors->has('gallery.*')) is-invalid @endif">
+                <div class="form-text">Tối đa 8 ảnh mỗi lần, định dạng JPG, PNG, WEBP, dưới 2MB.</div>
                 @error('gallery')
                     <div class="invalid-feedback d-block">{{ $message }}</div>
                 @enderror
@@ -347,22 +327,20 @@
         </div>
     </div>
 
-    {{-- CỘT PHẢI: Ảnh đại diện, Phân loại, Giá & Trạng thái --}}
     <div class="col-lg-4">
-        {{-- Ảnh đại diện Thumbnail --}}
         <div class="admin-card p-3 p-md-4 mb-4">
-            <div class="sh-eyebrow mb-3">Ảnh đại diện (Thumbnail)</div>
+            <div class="sh-eyebrow mb-3">Ảnh đại diện</div>
 
             <div class="rounded-3 border overflow-hidden mb-3 position-relative"
                  style="background-color: #f5f5f5; aspect-ratio: 4 / 3;">
                 <img id="thumbnail-preview-img"
                      src="{{ $sneaker->thumb_url }}"
-                     alt="Xem trước ảnh đại diện"
+                     alt="Ảnh đại diện sản phẩm"
                      class="w-100 h-100 object-fit-cover">
             </div>
 
             <label for="thumbnail-input" class="form-label fw-medium small text-dark mb-1">
-                {{ $isEdit ? 'Chọn ảnh mới để thay thế' : 'Chọn ảnh đại diện' }}
+                {{ $isEdit ? 'Chọn ảnh mới' : 'Chọn ảnh' }}
             </label>
             <input type="file"
                    id="thumbnail-input"
@@ -370,46 +348,43 @@
                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                    class="form-control form-control-sm @error('thumbnail') is-invalid @enderror">
             <div id="thumbnail-file-meta" class="form-text">
-                Định dạng JPG, JPEG, PNG, WEBP. Dung lượng tối đa 2MB.
+                Định dạng JPG, PNG, WEBP, dưới 2MB.
             </div>
             @error('thumbnail')
                 <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
 
-        {{-- Giá bán --}}
         <div class="admin-card p-3 p-md-4 mb-4">
-            <div class="sh-eyebrow mb-3">Định giá sản phẩm</div>
+            <div class="sh-eyebrow mb-3">Giá bán</div>
 
             <x-input name="price"
                      type="number"
-                     label="Giá gốc (VNĐ)"
+                     label="Giá gốc"
                      :value="$sneaker->price !== null ? (int) $sneaker->price : ''"
                      :required="true"
                      min="1000"
                      step="1000"
-                     placeholder="VD: 2990000" />
+                     placeholder="2990000" />
 
             <x-input name="sale_price"
                      type="number"
-                     label="Giá khuyến mãi (VNĐ)"
+                     label="Giá khuyến mãi"
                      :value="$sneaker->sale_price !== null ? (int) $sneaker->sale_price : ''"
                      min="1000"
                      step="1000"
-                     placeholder="Để trống nếu không giảm giá"
-                     help="Nếu nhập, giá khuyến mãi bắt buộc phải nhỏ hơn giá gốc." />
+                     placeholder="Bỏ trống nếu không giảm" />
         </div>
 
-        {{-- Phân loại & Trạng thái --}}
         <div class="admin-card p-3 p-md-4 mb-4">
-            <div class="sh-eyebrow mb-3">Phân loại & Hiển thị</div>
+            <div class="sh-eyebrow mb-3">Phân loại và trạng thái</div>
 
             <div class="mb-3">
                 <label for="brand_id" class="form-label fw-medium small text-dark mb-1">Thương hiệu</label>
                 <select id="brand_id"
                         name="brand_id"
                         class="form-select @error('brand_id') is-invalid @enderror">
-                    <option value="">-- Chưa chọn thương hiệu --</option>
+                    <option value="">Chưa chọn</option>
                     @foreach($brands as $brand)
                         <option value="{{ $brand->id }}" @selected((string) old('brand_id', $sneaker->brand_id) === (string) $brand->id)>
                             {{ $brand->name }}
@@ -426,7 +401,7 @@
                 <select id="category_id"
                         name="category_id"
                         class="form-select @error('category_id') is-invalid @enderror">
-                    <option value="">-- Chưa chọn danh mục --</option>
+                    <option value="">Chưa chọn</option>
                     @foreach($categories as $category)
                         <option value="{{ $category->id }}" @selected((string) old('category_id', $sneaker->category_id) === (string) $category->id)>
                             {{ $category->name }}
@@ -457,19 +432,19 @@
 
             <div class="mb-3">
                 <label for="fit_note" class="form-label fw-medium small text-dark mb-1">
-                    Tư vấn form giày <span class="text-danger">*</span>
+                    Form giày <span class="text-danger">*</span>
                 </label>
                 <select id="fit_note"
                         name="fit_note"
                         class="form-select @error('fit_note') is-invalid @enderror">
                     <option value="true_to_size" @selected(old('fit_note', $sneaker->fit_note) === 'true_to_size')>
-                        Chuẩn size (True to size)
+                        Chuẩn cỡ
                     </option>
                     <option value="runs_small" @selected(old('fit_note', $sneaker->fit_note) === 'runs_small')>
-                        Form ôm / nhỏ (Nên tăng 0.5 size)
+                        Form ôm, nên tăng 0.5 cỡ
                     </option>
                     <option value="runs_large" @selected(old('fit_note', $sneaker->fit_note) === 'runs_large')>
-                        Form rộng (Nên lùi 0.5 size)
+                        Form rộng, nên lùi 0.5 cỡ
                     </option>
                 </select>
                 @error('fit_note')
@@ -484,7 +459,7 @@
 
             <div class="mb-3">
                 <label for="status" class="form-label fw-medium small text-dark mb-1">
-                    Trạng thái bán <span class="text-danger">*</span>
+                    Trạng thái <span class="text-danger">*</span>
                 </label>
                 <select id="status"
                         name="status"
@@ -507,31 +482,29 @@
                        class="form-check-input"
                        @checked(old('is_featured', $sneaker->is_featured))>
                 <label class="form-check-label small fw-medium text-dark" for="is_featured">
-                    Hiển thị ở mục Sản phẩm nổi bật
+                    Sản phẩm nổi bật
                 </label>
             </div>
         </div>
 
-        {{-- Thanh nút Lưu --}}
         <div class="admin-card p-3 d-grid gap-2">
             <button type="submit" class="btn btn-sh-primary">
                 <i class="bi bi-check2-circle me-1"></i>
-                {{ $isEdit ? 'Lưu thay đổi sản phẩm' : 'Tạo sản phẩm Sneaker' }}
+                {{ $isEdit ? 'Lưu thay đổi' : 'Tạo sản phẩm' }}
             </button>
             <a href="{{ route('admin.sneakers.index') }}" class="btn btn-sh-outline">
-                Hủy & quay lại danh sách
+                Hủy
             </a>
         </div>
     </div>
 </div>
 
-{{-- Template JS cho dòng biến thể động --}}
 <template id="variant-row-template">
     <tr class="variant-row">
         <td>
             <input type="hidden" name="variants[__INDEX__][id]" value="">
             <select name="variants[__INDEX__][color_id]" class="form-select form-select-sm variant-color">
-                <option value="">-- Chọn màu --</option>
+                <option value="">Chọn màu</option>
                 @foreach($colors as $color)
                     @php
                         $colorCode = strtoupper(substr(str_replace('-', '', $color->slug), 0, 3));
@@ -542,7 +515,7 @@
         </td>
         <td>
             <select name="variants[__INDEX__][size_id]" class="form-select form-select-sm variant-size">
-                <option value="">-- Size --</option>
+                <option value="">Chọn cỡ</option>
                 @foreach($sizes as $size)
                     <option value="{{ $size->id }}" data-eu="{{ $size->eu_size }}">EU {{ $size->eu_size }}</option>
                 @endforeach
@@ -554,10 +527,10 @@
                        name="variants[__INDEX__][sku]"
                        value=""
                        class="form-control font-monospace variant-sku"
-                       placeholder="VD: CW2288-111-TRA-42">
+                       placeholder="CW2288-111-TRA-42">
                 <button type="button"
                         class="btn btn-outline-secondary btn-auto-sku"
-                        title="Tự tạo mã SKU từ Style Code + Màu + Size">
+                        title="Tự tạo mã SKU">
                     <i class="bi bi-magic"></i>
                 </button>
             </div>
@@ -569,7 +542,7 @@
                    min="1000"
                    step="1000"
                    class="form-control form-control-sm"
-                   placeholder="Theo giá cha">
+                   placeholder="Theo giá gốc">
         </td>
         <td>
             <input type="number"
@@ -591,7 +564,7 @@
         <td class="text-center">
             <button type="button"
                     class="btn btn-sm btn-outline-danger py-1 px-2 btn-remove-variant"
-                    title="Xóa dòng biến thể">
+                    title="Xóa dòng">
                 <i class="bi bi-x-lg"></i>
             </button>
         </td>
@@ -601,7 +574,6 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Preview ảnh đại diện (Thumbnail) ngay khi chọn file
     const thumbInput = document.getElementById('thumbnail-input');
     const thumbPreview = document.getElementById('thumbnail-preview-img');
     const thumbMeta = document.getElementById('thumbnail-file-meta');
@@ -614,7 +586,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 thumbPreview.src = defaultThumbSrc;
                 if (thumbMeta) {
                     thumbMeta.className = 'form-text';
-                    thumbMeta.textContent = 'Định dạng JPG, JPEG, PNG, WEBP. Dung lượng tối đa 2MB.';
+                    thumbMeta.textContent = 'Định dạng JPG, PNG, WEBP, dưới 2MB.';
                 }
                 return;
             }
@@ -629,13 +601,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 const isNotImage = !file.type || !file.type.startsWith('image/');
                 thumbMeta.className = (isTooLarge || isNotImage) ? 'form-text text-danger fw-medium' : 'form-text text-success';
                 thumbMeta.textContent = file.name + ' (' + sizeKb + ' KB)'
-                    + (isNotImage ? ' — Cảnh báo: tệp không phải ảnh hợp lệ!' : '')
-                    + (isTooLarge ? ' — Cảnh báo: vượt quá giới hạn 2MB!' : '');
+                    + (isNotImage ? ', tệp không phải ảnh hợp lệ' : '')
+                    + (isTooLarge ? ', vượt quá 2MB' : '');
             }
         });
     }
 
-    // 2. Preview nhiều ảnh Gallery trước khi tải lên
     const galleryInput = document.getElementById('gallery-input');
     const galleryGrid = document.getElementById('gallery-preview-grid');
 
@@ -688,7 +659,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 3. Thêm / Xóa dòng biến thể động & Gợi ý mã SKU
     const tbody = document.getElementById('variants-tbody');
     const template = document.getElementById('variant-row-template');
     const addBtn = document.getElementById('add-variant-btn');
@@ -737,25 +707,24 @@ document.addEventListener('DOMContentLoaded', function () {
                 const styleCode = (styleCodeInput ? styleCodeInput.value.trim().toUpperCase() : '') || 'SNK';
                 const colorOpt = colorSelect && colorSelect.selectedOptions[0];
                 const sizeOpt = sizeSelect && sizeSelect.selectedOptions[0];
-                const colorCode = (colorOpt && colorOpt.dataset.code) ? colorOpt.dataset.code : 'CLR';
-                const euSize = (sizeOpt && sizeOpt.dataset.eu) ? sizeOpt.dataset.eu : 'XX';
+                const colorCode = (colorOpt && colorOpt.dataset.code) ? colorOpt.dataset.code : '';
+                const euSize = (sizeOpt && sizeOpt.dataset.eu) ? sizeOpt.dataset.eu : '';
 
                 if (skuInput) {
-                    skuInput.value = styleCode + '-' + colorCode + '-' + euSize;
+                    skuInput.value = [styleCode, colorCode, euSize].filter(Boolean).join('-');
                     skuInput.focus();
                 }
             }
         });
     }
 
-    // 4. Xóa lẻ ảnh Gallery thông qua form ẩn nằm ngoài form chính (không lồng <form>)
     const deleteGalleryForm = document.getElementById('delete-gallery-image-form');
     if (deleteGalleryForm) {
         document.querySelectorAll('.js-delete-gallery-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const url = this.getAttribute('data-delete-url');
                 if (!url) return;
-                if (confirm('Xóa ảnh này khỏi thư viện Gallery?')) {
+                if (confirm('Xóa ảnh này khỏi thư viện?')) {
                     deleteGalleryForm.setAttribute('action', url);
                     deleteGalleryForm.submit();
                 }

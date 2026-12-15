@@ -45,13 +45,14 @@ class AdminSneakerTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.sneakers.index'))
             ->assertOk()
-            ->assertSee('Danh sách sản phẩm Sneaker')
+            ->assertSee('Danh sách sản phẩm')
             ->assertSee('Sản phẩm Sneaker');
 
         $this->actingAs($this->admin)
             ->get(route('admin.sneakers.create'))
             ->assertOk()
-            ->assertSee('Thêm sản phẩm Sneaker mới');
+            ->assertSee('Thêm sản phẩm mới')
+            ->assertDontSee('name="slug"', false);
 
         $this->actingAs($this->admin)
             ->get(route('admin.sneakers.show', $sneaker))
@@ -61,7 +62,8 @@ class AdminSneakerTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.sneakers.edit', $sneaker))
             ->assertOk()
-            ->assertSee('Chỉnh sửa: '.$sneaker->name);
+            ->assertSee($sneaker->name)
+            ->assertDontSee('name="slug"', false);
     }
 
     // TC02: Access control for guest, customer, and inactive admin
@@ -185,12 +187,12 @@ class AdminSneakerTest extends TestCase
         $response->assertRedirect(route('admin.sneakers.create'))
             ->assertSessionHasErrors([
                 'name' => 'Tên sản phẩm không được để trống.',
-                'style_code' => 'Mã sản phẩm (Style Code) không được để trống.',
+                'style_code' => 'Mã sản phẩm không được để trống.',
                 'price' => 'Giá gốc không được để trống.',
-                'variants.0.color_id' => 'Vui lòng chọn Màu sắc cho từng dòng biến thể.',
-                'variants.0.size_id' => 'Vui lòng chọn Size cho từng dòng biến thể.',
-                'variants.0.sku' => 'Vui lòng nhập Mã SKU cho từng dòng biến thể.',
-                'variants.0.stock' => 'Vui lòng nhập số lượng tồn kho cho từng dòng biến thể.',
+                'variants.0.color_id' => 'Chọn màu sắc cho dòng biến thể.',
+                'variants.0.size_id' => 'Chọn kích cỡ cho dòng biến thể.',
+                'variants.0.sku' => 'Nhập mã SKU cho dòng biến thể.',
+                'variants.0.stock' => 'Nhập tồn kho cho dòng biến thể.',
             ]);
     }
 
@@ -230,7 +232,7 @@ class AdminSneakerTest extends TestCase
                 ]);
 
             $response->assertSessionHasErrors([
-                'sale_price' => 'Giá khuyến mãi phải nhỏ hơn Giá gốc.',
+                'sale_price' => 'Giá khuyến mãi phải nhỏ hơn giá gốc.',
             ]);
         }
     }
@@ -449,7 +451,6 @@ class AdminSneakerTest extends TestCase
             ->assertOk()
             ->assertSee($sneaker->name)
             ->assertSee($sneaker->style_code)
-            ->assertSee($sneaker->slug)
             ->assertSee($firstVariant->sku)
             ->assertSee('Danh sách biến thể');
     }
