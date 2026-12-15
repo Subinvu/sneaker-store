@@ -159,18 +159,29 @@ class FullSystemIntegrationTest extends TestCase
         $this->assertSame(1, $coupon->fresh()->used_count);
         $this->assertSame(2700000, (int) $order->total_amount);
 
-        // 5. [TV 5 Admin] Chốt đơn tuần tự đến completed -> COD tự động chuyển paid
-        foreach (['confirmed', 'shipping', 'completed'] as $nextStatus) {
-            $this->actingAs($admin)->put(route('admin.orders.update', $order), [
-                'order_status' => $nextStatus,
-                'payment_status' => 'unpaid',
-                'tracking_code' => 'GHN-E2E-01',
-            ])->assertRedirect(route('admin.orders.show', $order));
-        }
+        // 5. [TV 5 Admin] Chốt đơn tuần tự đến completed (chọn hãng ship tự cấp mã vận đơn + đối soát COD -> paid)
+        $this->actingAs($admin)->put(route('admin.orders.update', $order), [
+            'order_status' => 'confirmed',
+            'payment_status' => 'unpaid',
+        ])->assertRedirect(route('admin.orders.show', $order));
+
+        $this->actingAs($admin)->put(route('admin.orders.update', $order), [
+            'order_status' => 'shipping',
+            'payment_status' => 'unpaid',
+            'shipping_carrier' => 'ghn',
+        ])->assertRedirect(route('admin.orders.show', $order));
+
+        $this->actingAs($admin)->put(route('admin.orders.update', $order), [
+            'order_status' => 'completed',
+            'payment_status' => 'unpaid',
+            'cod_reconciled' => '1',
+        ])->assertRedirect(route('admin.orders.show', $order));
 
         $order->refresh();
         $this->assertSame('completed', $order->order_status);
         $this->assertSame('paid', $order->payment_status);
+        $this->assertMatchesRegularExpression('/^GHN-\d{8}-\d{4}$/', (string) $order->tracking_code);
+        $this->assertSame('admin_reconciled', $order->completion_source);
 
         // 6. [TV 4] Khách đánh giá sản phẩm -> tự động gắn verified order_id ("Đã mua hàng")
         $this->actingAs($customer)->post(route('shop.reviews.store', $sneaker->id), [

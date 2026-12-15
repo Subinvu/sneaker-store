@@ -70,14 +70,23 @@
             </div>
         @else
             <div class="row g-2 text-center">
+                @php
+                    $stepTimestamps = [
+                        'pending'   => $order->created_at,
+                        'confirmed' => $order->confirmed_at,
+                        'shipping'  => $order->shipped_at,
+                        'completed' => $order->completed_at,
+                    ];
+                @endphp
                 @foreach($steps as $key => $label)
                     @php
                         $idx = $stepOrder[$key];
                         $done = $idx <= $currentStepIndex;
                         $active = $idx === $currentStepIndex;
+                        $ts = $stepTimestamps[$key] ?? null;
                     @endphp
                     <div class="col-6 col-md-3">
-                        <div class="p-2 rounded border {{ $active ? 'border-dark bg-dark text-white' : ($done ? 'border-dark-subtle bg-light text-dark' : 'border-light bg-white text-muted') }}">
+                        <div class="p-2 rounded border h-100 {{ $active ? 'border-dark bg-dark text-white' : ($done ? 'border-dark-subtle bg-light text-dark' : 'border-light bg-white text-muted') }}">
                             <div class="small fw-semibold">
                                 @if($done)
                                     <i class="bi bi-check-circle-fill me-1"></i>
@@ -85,6 +94,9 @@
                                     <i class="bi bi-circle me-1"></i>
                                 @endif
                                 {{ $label }}
+                            </div>
+                            <div class="mt-1 {{ $active ? 'text-white-50' : 'text-muted' }}" style="font-size: 0.72rem;">
+                                {{ $ts ? $ts->format('d/m/Y H:i') : '—' }}
                             </div>
                         </div>
                     </div>
@@ -218,11 +230,28 @@
                     </div>
 
                     <div class="col-12 col-md-6">
-                        <div class="text-muted mb-1">Mã vận đơn</div>
+                        <div class="text-muted mb-1">Đơn vị vận chuyển &amp; Mã vận đơn</div>
                         <div class="fw-medium text-dark">
-                            {{ $order->tracking_code ?: 'Chưa cập nhật' }}
+                            @if($order->shipping_carrier_label)
+                                <div>{{ $order->shipping_carrier_label }}</div>
+                            @endif
+                            <div class="{{ $order->tracking_code ? 'font-monospace' : 'text-muted fw-normal' }}">
+                                {{ $order->tracking_code ?: 'Tự động cấp khi bàn giao vận chuyển' }}
+                            </div>
                         </div>
                     </div>
+
+                    @if($order->completion_source_label)
+                        <div class="col-12">
+                            <div class="text-muted mb-1">Căn cứ hoàn thành</div>
+                            <div class="fw-medium text-dark">
+                                <i class="bi bi-patch-check me-1 text-success"></i>{{ $order->completion_source_label }}
+                                @if($order->completed_at)
+                                    <span class="text-muted fw-normal">({{ $order->completed_at->format('d/m/Y H:i') }})</span>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
 
                     @if($order->note)
                         <div class="col-12">
@@ -245,6 +274,20 @@
                     <div class="alert alert-secondary small mb-0">
                         <i class="bi bi-lock me-1"></i>
                         Đơn hàng đã ở trạng thái <strong>Đã hủy</strong>. Tồn kho đã được hoàn lại và không thể thay đổi trạng thái tiếp theo.
+                    </div>
+                @elseif($isCompleted && $order->payment_status === 'paid')
+                    <div class="alert alert-light border small mb-0">
+                        <div class="fw-semibold text-dark mb-1">
+                            <i class="bi bi-check-circle-fill text-success me-1"></i> Đơn hàng đã hoàn thành
+                        </div>
+                        <div class="text-muted">
+                            @if($order->completion_source_label)
+                                <div>{{ $order->completion_source_label }}</div>
+                            @endif
+                            @if($order->completed_at)
+                                <div class="mt-1">Hoàn tất lúc {{ $order->completed_at->format('H:i \n\g\à\y d/m/Y') }}</div>
+                            @endif
+                        </div>
                     </div>
                 @else
                     <form action="{{ route('admin.orders.update', $order) }}"
@@ -270,9 +313,6 @@
                             @error('order_status')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-                            @if($isCompleted)
-                                <div class="form-text">Đơn đã hoàn thành — không thể quay lui trạng thái.</div>
-                            @endif
                         </div>
 
                         <div class="mb-3">
@@ -293,13 +333,69 @@
                             @enderror
                         </div>
 
-                        <x-input name="tracking_code"
-                                 label="Mã vận đơn"
-                                 :value="$order->tracking_code"
-                                 placeholder="Nhập mã vận đơn"
-                                 maxlength="64" />
+                        @php
+                            $selectedStatus = old('order_status', $order->order_status);
+                            $showCarrierBox = $selectedStatus === 'shipping' || $order->shipping_carrier !== null;
+                            $showReconcileBox = $selectedStatus === 'completed' && ! $isCompleted;
+                        @endphp
 
-                        <div class="mb-3 {{ old('order_status', $order->order_status) === 'cancelled' ? '' : 'd-none' }}"
+                        {{-- Khối chọn Đơn vị vận chuyển & Mã vận đơn tự sinh --}}
+                        <div class="mb-3 {{ $showCarrierBox ? '' : 'd-none' }}" id="shippingCarrierBox">
+                            <label for="shipping_carrier" class="form-label fw-medium small text-dark mb-1">
+                                Đơn vị vận chuyển <span class="text-danger" id="carrierRequiredStar">*</span>
+                            </label>
+                            @if($order->tracking_code)
+                                <input type="text"
+                                       class="form-control bg-light text-dark mb-2"
+                                       value="{{ $order->shipping_carrier_label ?? $order->shipping_carrier }}"
+                                       readonly
+                                       disabled>
+                                <input type="hidden" name="shipping_carrier" value="{{ $order->shipping_carrier }}">
+                            @else
+                                <select id="shipping_carrier"
+                                        name="shipping_carrier"
+                                        class="form-select @error('shipping_carrier') is-invalid @enderror">
+                                    <option value="">-- Chọn đơn vị vận chuyển --</option>
+                                    @foreach($shippingCarriers as $carrierKey => $carrierCfg)
+                                        <option value="{{ $carrierKey }}" @selected(old('shipping_carrier', $order->shipping_carrier) === $carrierKey)>
+                                            {{ $carrierCfg['label'] }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('shipping_carrier')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            @endif
+
+                            <div class="mt-2">
+                                <label class="form-label fw-medium small text-dark mb-1">Mã vận đơn</label>
+                                <input type="text"
+                                       class="form-control bg-light font-monospace text-muted"
+                                       value="{{ $order->tracking_code ?: 'Hệ thống tự động cấp theo hãng khi lưu' }}"
+                                       readonly
+                                       disabled>
+                            </div>
+                        </div>
+
+                        {{-- Khối xác nhận đối soát giao hàng & COD khi chốt Hoàn thành --}}
+                        <div class="mb-3 p-3 rounded-3 bg-light border {{ $showReconcileBox ? '' : 'd-none' }}" id="codReconciledBox">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input @error('cod_reconciled') is-invalid @enderror"
+                                       type="checkbox"
+                                       id="cod_reconciled"
+                                       name="cod_reconciled"
+                                       value="1"
+                                       @checked(old('cod_reconciled'))>
+                                <label class="form-check-label small fw-medium text-dark" for="cod_reconciled">
+                                    Xác nhận đơn vị vận chuyển đã giao hàng thành công và đã đối soát thu đủ tiền COD.
+                                </label>
+                                @error('cod_reconciled')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <div class="mb-3 {{ $selectedStatus === 'cancelled' ? '' : 'd-none' }}"
                              id="cancelledReasonBox">
                             <label for="cancelled_reason" class="form-label fw-medium small text-dark mb-1">
                                 Lý do hủy đơn
@@ -329,21 +425,43 @@
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const statusSelect = document.getElementById('order_status');
+        const carrierBox = document.getElementById('shippingCarrierBox');
+        const carrierSelect = document.getElementById('shipping_carrier');
+        const reconcileBox = document.getElementById('codReconciledBox');
+        const reconcileInput = document.getElementById('cod_reconciled');
         const reasonBox = document.getElementById('cancelledReasonBox');
         const form = document.getElementById('adminOrderUpdateForm');
+        const hasExistingCarrier = @json($order->shipping_carrier !== null);
+        const alreadyCompleted = @json($isCompleted);
 
-        if (!statusSelect || !reasonBox || !form) return;
+        if (!statusSelect || !form) return;
 
-        const toggleReasonBox = () => {
-            if (statusSelect.value === 'cancelled') {
-                reasonBox.classList.remove('d-none');
-            } else {
-                reasonBox.classList.add('d-none');
+        const syncStatusDependentBoxes = () => {
+            const val = statusSelect.value;
+
+            if (carrierBox) {
+                const needCarrier = val === 'shipping';
+                carrierBox.classList.toggle('d-none', !needCarrier && !hasExistingCarrier);
+                if (carrierSelect) {
+                    carrierSelect.required = needCarrier;
+                }
+            }
+
+            if (reconcileBox) {
+                const needReconcile = val === 'completed' && !alreadyCompleted;
+                reconcileBox.classList.toggle('d-none', !needReconcile);
+                if (reconcileInput) {
+                    reconcileInput.required = needReconcile;
+                }
+            }
+
+            if (reasonBox) {
+                reasonBox.classList.toggle('d-none', val !== 'cancelled');
             }
         };
 
-        statusSelect.addEventListener('change', toggleReasonBox);
-        toggleReasonBox();
+        statusSelect.addEventListener('change', syncStatusDependentBoxes);
+        syncStatusDependentBoxes();
 
         form.addEventListener('submit', (event) => {
             if (statusSelect.value === 'cancelled') {

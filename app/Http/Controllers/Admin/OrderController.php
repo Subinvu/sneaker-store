@@ -51,8 +51,9 @@ class OrderController extends Controller
     {
         $order->load(['user', 'coupon', 'items']);
         $allowedStatuses = OrderService::allowedNextStatuses($order->order_status);
+        $shippingCarriers = Order::SHIPPING_CARRIERS;
 
-        return view('admin.orders.show', compact('order', 'allowedStatuses'));
+        return view('admin.orders.show', compact('order', 'allowedStatuses', 'shippingCarriers'));
     }
 
     public function update(OrderUpdateRequest $request, Order $order): RedirectResponse

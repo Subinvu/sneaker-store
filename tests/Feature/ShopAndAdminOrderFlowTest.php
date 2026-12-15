@@ -492,12 +492,11 @@ class ShopAndAdminOrderFlowTest extends TestCase
             ->assertOk()
             ->assertSee($codOrder->order_code);
 
-        // Chuyển tuần tự State Machine: pending -> confirmed -> shipping -> completed
+        // Chuyển tuần tự State Machine: pending -> confirmed -> shipping (chọn hãng tự sinh mã vận đơn) -> completed (đối soát COD)
         $this->actingAs($this->admin)
             ->put(route('admin.orders.update', $codOrder), [
                 'order_status' => 'confirmed',
                 'payment_status' => 'unpaid',
-                'tracking_code' => 'GHN-2026-0001',
             ])
             ->assertRedirect(route('admin.orders.show', $codOrder))
             ->assertSessionHas('ok');
@@ -506,23 +505,28 @@ class ShopAndAdminOrderFlowTest extends TestCase
             ->put(route('admin.orders.update', $codOrder), [
                 'order_status' => 'shipping',
                 'payment_status' => 'unpaid',
-                'tracking_code' => 'GHN-2026-0001',
+                'shipping_carrier' => 'ghn',
             ])
             ->assertRedirect(route('admin.orders.show', $codOrder));
 
-        // Khi đơn COD chuyển completed -> tự động payment_status = paid
+        // Khi đơn COD chuyển completed (kèm đối soát COD) -> tự động payment_status = paid
         $this->actingAs($this->admin)
             ->put(route('admin.orders.update', $codOrder), [
                 'order_status' => 'completed',
                 'payment_status' => 'unpaid',
-                'tracking_code' => 'GHN-2026-0001',
+                'cod_reconciled' => '1',
             ])
             ->assertRedirect(route('admin.orders.show', $codOrder));
 
         $codOrder->refresh();
         $this->assertSame('completed', $codOrder->order_status);
         $this->assertSame('paid', $codOrder->payment_status);
-        $this->assertSame('GHN-2026-0001', $codOrder->tracking_code);
+        $this->assertSame('ghn', $codOrder->shipping_carrier);
+        $this->assertMatchesRegularExpression('/^GHN-\d{8}-\d{4}$/', (string) $codOrder->tracking_code);
+        $this->assertNotNull($codOrder->confirmed_at);
+        $this->assertNotNull($codOrder->shipped_at);
+        $this->assertNotNull($codOrder->completed_at);
+        $this->assertSame('admin_reconciled', $codOrder->completion_source);
 
         // Chặn chuyển lùi trạng thái completed -> pending
         $this->actingAs($this->admin)

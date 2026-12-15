@@ -129,6 +129,12 @@ class OrderAndReviewSeeder extends Seeder
             $shippingFee = $subtotal >= 2000000 ? 0 : 35000;
             $totalAmount = max(0, $subtotal - $discount + $shippingFee);
 
+            $isShippedOrDone = in_array($spec['order_status'], ['shipping', 'completed'], true);
+            $isConfirmedOrBeyond = in_array($spec['order_status'], ['confirmed', 'shipping', 'completed'], true);
+            $carrierKeys = ['ghn', 'ghtk', 'viettel_post', 'ghn'];
+            $carrierKey = $isShippedOrDone ? $carrierKeys[$idx % count($carrierKeys)] : null;
+            $carrierPrefix = $carrierKey ? Order::SHIPPING_CARRIERS[$carrierKey]['prefix'] : null;
+
             $order = Order::create([
                 'order_code' => 'SNK-' . $createdAt->format('Ymd') . '-' . str_pad((string) ($idx + 1), 4, '0', STR_PAD_LEFT),
                 'user_id' => $customer->id,
@@ -148,7 +154,16 @@ class OrderAndReviewSeeder extends Seeder
                 'payment_method' => $spec['payment_method'],
                 'payment_status' => $spec['payment_status'],
                 'order_status' => $spec['order_status'],
-                'tracking_code' => in_array($spec['order_status'], ['shipping', 'completed'], true) ? 'GHN' . (880100 + $idx) : null,
+                'shipping_carrier' => $carrierKey,
+                'tracking_code' => $carrierPrefix
+                    ? sprintf('%s-%s-%04d', $carrierPrefix, $createdAt->format('Ymd'), $idx + 1)
+                    : null,
+                'confirmed_at' => $isConfirmedOrBeyond ? $createdAt->copy()->addHours(2) : null,
+                'shipped_at' => $isShippedOrDone ? $createdAt->copy()->addHours(6) : null,
+                'completed_at' => $spec['order_status'] === 'completed' ? $createdAt->copy()->addDays(2) : null,
+                'completion_source' => $spec['order_status'] === 'completed'
+                    ? ($idx === 0 ? 'carrier_webhook' : 'admin_reconciled')
+                    : null,
                 'note' => $spec['order_status'] === 'pending' ? 'Giao giờ hành chính giúp mình.' : null,
                 'cancelled_reason' => $spec['order_status'] === 'cancelled' ? 'Khách đổi ý chọn size khác.' : null,
                 'created_at' => $createdAt,

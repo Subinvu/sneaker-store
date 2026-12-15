@@ -19,6 +19,41 @@
             </div>
         </div>
 
+        @if($order->order_status !== 'cancelled')
+            @php
+                $timelineSteps = [
+                    'pending'   => ['label' => 'Đặt hàng', 'time' => $order->created_at],
+                    'confirmed' => ['label' => 'Đã xác nhận', 'time' => $order->confirmed_at],
+                    'shipping'  => ['label' => 'Đang giao', 'time' => $order->shipped_at],
+                    'completed' => ['label' => 'Hoàn thành', 'time' => $order->completed_at],
+                ];
+                $timelineOrder = ['pending' => 0, 'confirmed' => 1, 'shipping' => 2, 'completed' => 3];
+                $curIdx = $timelineOrder[$order->order_status] ?? 0;
+            @endphp
+            <div class="bg-white border rounded-4 p-3 p-md-4 mb-4">
+                <div class="row g-2 text-center">
+                    @foreach($timelineSteps as $stepKey => $stepInfo)
+                        @php
+                            $sIdx = $timelineOrder[$stepKey];
+                            $isDone = $sIdx <= $curIdx;
+                            $isNow = $sIdx === $curIdx;
+                        @endphp
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded-3 border h-100 {{ $isNow ? 'border-dark bg-dark text-white' : ($isDone ? 'border-dark-subtle bg-light text-dark' : 'border-light bg-white text-muted') }}">
+                                <div class="small fw-semibold">
+                                    <i class="bi {{ $isDone ? 'bi-check-circle-fill' : 'bi-circle' }} me-1"></i>
+                                    {{ $stepInfo['label'] }}
+                                </div>
+                                <div class="mt-1 {{ $isNow ? 'text-white-50' : 'text-muted' }}" style="font-size: 0.72rem;">
+                                    {{ $stepInfo['time'] ? $stepInfo['time']->format('d/m/Y H:i') : '—' }}
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <div class="row g-4 mb-4">
             <div class="col-md-6">
                 <div class="bg-white border rounded-4 p-4 h-100">
@@ -45,6 +80,12 @@
                             <span class="text-muted">Phương thức:</span>
                             <span class="fw-medium">Thanh toán khi nhận hàng (COD)</span>
                         </div>
+                        @if($order->shipping_carrier_label)
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Đơn vị vận chuyển:</span>
+                                <span class="fw-medium">{{ $order->shipping_carrier_label }}</span>
+                            </div>
+                        @endif
                         <div class="d-flex justify-content-between">
                             <span class="text-muted">Mã vận đơn:</span>
                             <span class="font-monospace fw-medium">{{ $order->tracking_code ?? 'Đang cập nhật' }}</span>

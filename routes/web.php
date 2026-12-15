@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\SneakerController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Api\ShippingWebhookController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Shop\AccountOrderController;
 use App\Http\Controllers\Shop\CartController;
@@ -60,6 +61,10 @@ Route::prefix('api/locations')->middleware('throttle:60,1')->name('api.locations
     Route::get('/provinces', [LocationApiController::class, 'provinces'])->name('provinces');
     Route::get('/wards/{code}', [LocationApiController::class, 'wards'])->whereNumber('code')->name('wards');
 });
+
+Route::post('/api/webhooks/shipping', [ShippingWebhookController::class, 'handle'])
+    ->middleware('throttle:60,1')
+    ->name('api.webhooks.shipping');
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('shop.checkout.index');

@@ -13,7 +13,10 @@ use RuntimeException;
 
 class OrderService
 {
-    public function __construct(private readonly CartService $cartService) {}
+    public function __construct(
+        private readonly CartService $cartService,
+        private readonly ShippingCarrierService $shippingCarrierService
+    ) {}
 
     /**
      * Danh sách trạng thái kế tiếp hợp lệ theo Order State Machine (Mục 5.1 TEAM_GUIDE).
@@ -240,7 +243,8 @@ class OrderService
     }
 
     /**
-     * Admin cập nhật đơn hàng tuân thủ State Machine & đồng bộ thanh toán COD.
+     * Admin cập nhật đơn hàng tuân thủ State Machine, tự sinh mã vận đơn theo hãng
+     * và yêu cầu đối soát COD khi chốt hoàn thành.
      *
      * @param  array<string, mixed>  $data
      */
@@ -254,12 +258,7 @@ class OrderService
         }
 
         if ($newStatus === 'cancelled') {
-            $updated = $this->cancelOrder($order, $data['cancelled_reason'] ?? 'Quản trị viên hủy đơn hàng.');
-            if (array_key_exists('tracking_code', $data) && filled($data['tracking_code'])) {
-                $updated->update(['tracking_code' => $data['tracking_code']]);
-            }
-
-            return $updated;
+            return $this->cancelOrder($order, $data['cancelled_reason'] ?? 'Quản trị viên hủy đơn hàng.');
         }
 
         $paymentStatus = $data['payment_status'] ?? $order->payment_status;
@@ -272,18 +271,134 @@ class OrderService
             throw new RuntimeException('Không thể chuyển đơn hàng đã hoàn thành về trạng thái Chưa thanh toán.');
         }
 
-        // Quy tắc nghiệp vụ: Đơn COD khi chuyển completed -> tự động payment_status = paid
-        if ($order->payment_method === 'cod' && $newStatus === 'completed') {
-            $paymentStatus = 'paid';
-        }
-
-        $order->update([
+        $updates = [
             'order_status' => $newStatus,
             'payment_status' => $paymentStatus,
-            'tracking_code' => $data['tracking_code'] ?? $order->tracking_code,
-        ]);
+        ];
+
+        // 1. Chuyển sang Đã xác nhận -> ghi mốc confirmed_at
+        if ($newStatus === 'confirmed' && ! $order->confirmed_at) {
+            $updates['confirmed_at'] = now();
+        }
+
+        // 2. Chuyển sang Đang giao hàng -> bắt buộc đơn vị vận chuyển & tự sinh mã vận đơn duy nhất
+        if ($newStatus === 'shipping') {
+            $carrier = (string) ($data['shipping_carrier'] ?? $order->shipping_carrier ?? '');
+            if ($carrier === '' || ! array_key_exists($carrier, Order::SHIPPING_CARRIERS)) {
+                throw new RuntimeException('Vui lòng chọn đơn vị vận chuyển trước khi bàn giao giao hàng.');
+            }
+
+            $updates['shipping_carrier'] = $carrier;
+            $updates['tracking_code'] = $order->tracking_code
+                ?: $this->shippingCarrierService->createShipment($order, $carrier);
+            $updates['confirmed_at'] = $order->confirmed_at ?? now();
+            $updates['shipped_at'] = $order->shipped_at ?? now();
+        }
+
+        // 3. Chuyển sang Hoàn thành -> bắt buộc đã có vận đơn & tick đối soát COD
+        if ($newStatus === 'completed' && $order->order_status !== 'completed') {
+            if (! $order->tracking_code) {
+                throw new RuntimeException('Đơn hàng chưa có mã vận đơn, không thể chốt hoàn thành.');
+            }
+
+            if (empty($data['cod_reconciled'])) {
+                throw new RuntimeException('Vui lòng xác nhận đã đối soát giao thành công và thu đủ tiền COD.');
+            }
+
+            if ($order->payment_method === 'cod') {
+                $updates['payment_status'] = 'paid';
+            }
+
+            $updates['completed_at'] = now();
+            $updates['completion_source'] = 'admin_reconciled';
+        } elseif ($order->payment_method === 'cod' && $newStatus === 'completed') {
+            $updates['payment_status'] = 'paid';
+        }
+
+        $order->update($updates);
 
         return $order->fresh();
+    }
+
+    /**
+     * Hoàn thành đơn hàng tự động từ Webhook đơn vị vận chuyển (idempotent + lockForUpdate).
+     *
+     * @return array{order: Order, already_completed: bool}
+     */
+    public function completeByCarrierWebhook(string $trackingCode): array
+    {
+        $normalized = trim($trackingCode);
+
+        return DB::transaction(function () use ($normalized): array {
+            $locked = Order::where('tracking_code', $normalized)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $locked) {
+                throw new RuntimeException("Không tìm thấy đơn hàng với mã vận đơn {$normalized}.");
+            }
+
+            if ($locked->order_status === 'completed') {
+                return ['order' => $locked, 'already_completed' => true];
+            }
+
+            if ($locked->order_status !== 'shipping') {
+                throw new RuntimeException('Chỉ có thể xác nhận giao thành công cho đơn hàng đang ở trạng thái Đang giao hàng.');
+            }
+
+            $locked->update([
+                'order_status' => 'completed',
+                'payment_status' => 'paid',
+                'completed_at' => now(),
+                'completion_source' => 'carrier_webhook',
+            ]);
+
+            return ['order' => $locked->fresh(), 'already_completed' => false];
+        });
+    }
+
+    /**
+     * Tự động hoàn tất các đơn hàng đang giao đã quá thời hạn giao hàng (chạy qua Laravel Scheduler).
+     */
+    public function autoCompleteShippedOrders(int $days): int
+    {
+        $cutoff = now()->subDays(max(0, $days));
+
+        $candidateIds = Order::where('order_status', 'shipping')
+            ->whereNotNull('tracking_code')
+            ->where(function ($q) use ($cutoff) {
+                $q->where('shipped_at', '<=', $cutoff)
+                    ->orWhere(function ($sub) use ($cutoff) {
+                        $sub->whereNull('shipped_at')
+                            ->where('updated_at', '<=', $cutoff);
+                    });
+            })
+            ->pluck('id');
+
+        $completedCount = 0;
+
+        foreach ($candidateIds as $orderId) {
+            DB::transaction(function () use ($orderId, &$completedCount): void {
+                $locked = Order::where('id', $orderId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $locked || $locked->order_status !== 'shipping' || ! $locked->tracking_code) {
+                    return;
+                }
+
+                $locked->update([
+                    'order_status' => 'completed',
+                    'payment_status' => 'paid',
+                    'completed_at' => now(),
+                    'completion_source' => 'auto_scheduler',
+                ]);
+
+                $completedCount++;
+            });
+        }
+
+        return $completedCount;
     }
 
     private function generateUniqueOrderCode(): string

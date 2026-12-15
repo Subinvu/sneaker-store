@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'shipping' => [
+        'webhook_secret' => env('SHIPPING_WEBHOOK_SECRET', 'sneakerhub-shipping-secret'),
+        'auto_complete_days' => (int) env('ORDER_AUTO_COMPLETE_DAYS', 7),
+    ],
+
 ];
