@@ -245,17 +245,64 @@ class ProductionPolishAndBusinessRulesTest extends TestCase
             'is_active' => false,
         ]);
 
+        // Khách vãng lai vẫn truy cập các trang bán hàng bình thường
+        $this->get(route('shop.home'))->assertOk();
+        $this->get(route('shop.products.index'))->assertOk();
+        $this->get(route('shop.products.show', $fixture['sneaker']->slug))->assertOk();
+
+        // Tài khoản bị khóa bị đá ngay ra /login ở cả trang công khai (trang chủ, danh sách, chi tiết)
+        foreach ([
+            route('shop.home'),
+            route('shop.products.index'),
+            route('shop.products.show', $fixture['sneaker']->slug),
+            route('shop.orders.index'),
+        ] as $url) {
+            $this->actingAs($lockedCustomer)
+                ->get($url)
+                ->assertRedirect(route('login'))
+                ->assertSessionHasErrors('email');
+
+            $this->assertGuest();
+        }
+
+        // Các yêu cầu AJAX (thêm giỏ, yêu thích, tìm kiếm) đều trả 403 kèm redirect về /login và flash error
         $this->actingAs($lockedCustomer)
-            ->get(route('shop.orders.index'))
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors('email');
+            ->postJson(route('shop.cart.add'), [
+                'variant_id' => $fixture['variant']->id,
+                'quantity' => 1,
+            ])
+            ->assertForbidden()
+            ->assertJson([
+                'ok' => false,
+                'locked' => true,
+                'redirect' => route('login'),
+            ])
+            ->assertSessionHas('error');
 
         $this->assertGuest();
 
         $this->actingAs($lockedCustomer)
             ->postJson(route('shop.wishlist.toggle', $fixture['sneaker']->id))
             ->assertForbidden()
-            ->assertJson(['ok' => false]);
+            ->assertJson([
+                'ok' => false,
+                'locked' => true,
+                'redirect' => route('login'),
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertGuest();
+
+        $this->actingAs($lockedCustomer)
+            ->getJson(route('api.sneakers.search', ['q' => 'Nike']))
+            ->assertForbidden()
+            ->assertJson([
+                'ok' => false,
+                'locked' => true,
+                'redirect' => route('login'),
+            ]);
+
+        $this->assertGuest();
     }
 
     public function test_strict_verified_purchase_review_blocks_non_buyers_and_warns_hidden_reviews(): void
@@ -561,5 +608,89 @@ class ProductionPolishAndBusinessRulesTest extends TestCase
             'email' => $customer->email,
             'password' => 'password',
         ])->assertRedirect(route('shop.checkout.index'));
+    }
+
+    public function test_customer_can_use_each_coupon_only_once_unless_previous_order_is_cancelled(): void
+    {
+        $fixture = $this->createCatalogFixture(10);
+        $customerA = User::factory()->create(['role' => 'customer']);
+        $customerB = User::factory()->create(['role' => 'customer']);
+
+        Coupon::create([
+            'code' => 'ONCE200',
+            'discount_type' => 'fixed',
+            'discount_value' => 200000,
+            'min_order_amount' => 1000000,
+            'usage_limit' => 50,
+            'used_count' => 0,
+            'is_active' => true,
+        ]);
+
+        // Khách A dùng mã ONCE200 cho đơn 1 -> thành công
+        $this->actingAs($customerA)->postJson(route('shop.cart.add'), [
+            'variant_id' => $fixture['variant']->id,
+            'quantity' => 1,
+        ])->assertOk();
+
+        $this->actingAs($customerA)->postJson(route('shop.cart.coupon'), ['code' => 'ONCE200'])
+            ->assertOk()
+            ->assertJson(['ok' => true]);
+
+        $this->actingAs($customerA)->post(route('shop.checkout.store'), [
+            'customer_name' => 'Nguyễn Khách A',
+            'customer_phone' => '0909123456',
+            'province' => 'Thành phố Hồ Chí Minh',
+            'ward' => 'Phường Tây Thạnh',
+            'address_detail' => '140 Lê Trọng Tấn',
+            'payment_method' => 'cod',
+        ])->assertRedirect();
+
+        $orderA = Order::where('user_id', $customerA->id)->firstOrFail();
+
+        // Khách A thử nhập lại mã ONCE200 ở giỏ mới -> bị chặn
+        $this->actingAs($customerA)->postJson(route('shop.cart.add'), [
+            'variant_id' => $fixture['variant']->id,
+            'quantity' => 1,
+        ])->assertOk();
+
+        $this->actingAs($customerA)->postJson(route('shop.cart.coupon'), ['code' => 'ONCE200'])
+            ->assertStatus(422)
+            ->assertJson([
+                'ok' => false,
+                'message' => 'Bạn đã sử dụng mã giảm giá ONCE200 trước đó.',
+            ]);
+
+        // Dù gắn sẵn coupon_code vào session để gửi thẳng checkout vẫn bị OrderService chặn
+        $this->actingAs($customerA)->withSession(['coupon_code' => 'ONCE200'])
+            ->post(route('shop.checkout.store'), [
+                'customer_name' => 'Nguyễn Khách A',
+                'customer_phone' => '0909123456',
+                'province' => 'Thành phố Hồ Chí Minh',
+                'ward' => 'Phường Tây Thạnh',
+                'address_detail' => '140 Lê Trọng Tấn',
+                'payment_method' => 'cod',
+            ])
+            ->assertRedirect(route('shop.cart.index'))
+            ->assertSessionHas('error');
+
+        $this->assertSame(1, Order::where('user_id', $customerA->id)->count());
+
+        // Khách B vẫn dùng được mã ONCE200 bình thường
+        $this->actingAs($customerB)->postJson(route('shop.cart.add'), [
+            'variant_id' => $fixture['variant']->id,
+            'quantity' => 1,
+        ])->assertOk();
+
+        $this->actingAs($customerB)->postJson(route('shop.cart.coupon'), ['code' => 'ONCE200'])
+            ->assertOk()
+            ->assertJson(['ok' => true]);
+
+        // Khi Khách A hủy đơn cũ -> Khách A được dùng lại mã ONCE200
+        $this->actingAs($customerA)->post(route('shop.orders.cancel', $orderA))
+            ->assertRedirect(route('shop.orders.show', $orderA));
+
+        $this->actingAs($customerA)->postJson(route('shop.cart.coupon'), ['code' => 'ONCE200'])
+            ->assertOk()
+            ->assertJson(['ok' => true]);
     }
 }

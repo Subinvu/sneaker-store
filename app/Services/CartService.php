@@ -129,11 +129,11 @@ class CartService
     }
 
     /**
-     * Kiểm tra 5 điều kiện hợp lệ của mã giảm giá kèm thông báo lỗi tiếng Việt cụ thể.
+     * Kiểm tra các điều kiện hợp lệ của mã giảm giá (bao gồm giới hạn 1 lần/tài khoản) kèm thông báo tiếng Việt.
      *
      * @return array{valid: bool, coupon: ?Coupon, message: string}
      */
-    public function validateCoupon(string $rawCode, int $subtotal): array
+    public function validateCoupon(string $rawCode, int $subtotal, ?int $userId = null): array
     {
         $code = strtoupper(trim($rawCode));
         if ($code === '') {
@@ -160,6 +160,11 @@ class CartService
 
         if ($coupon->usage_limit !== null && $coupon->used_count >= $coupon->usage_limit) {
             return ['valid' => false, 'coupon' => null, 'message' => 'Mã giảm giá đã hết lượt sử dụng.'];
+        }
+
+        $resolvedUserId = $userId ?? auth()->id();
+        if ($coupon->hasBeenUsedBy($resolvedUserId)) {
+            return ['valid' => false, 'coupon' => null, 'message' => "Bạn đã sử dụng mã giảm giá {$coupon->code} trước đó."];
         }
 
         if ($subtotal < (int) $coupon->min_order_amount) {

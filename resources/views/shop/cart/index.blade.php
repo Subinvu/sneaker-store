@@ -327,6 +327,18 @@
         }
     }
 
+    function handleSessionRedirect(res, data) {
+        if (res.status === 419) {
+            window.location.reload();
+            return true;
+        }
+        if ((res.status === 401 || res.status === 403) && data && data.redirect) {
+            window.location.href = data.redirect;
+            return true;
+        }
+        return false;
+    }
+
     async function updateCartQty(row, newQty) {
         const variantId = Number(row.dataset.variantId);
         const res = await fetch("{{ route('shop.cart.update') }}", {
@@ -338,7 +350,8 @@
             },
             body: JSON.stringify({ variant_id: variantId, quantity: newQty }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (handleSessionRedirect(res, data)) return;
         if (!res.ok || !data.ok) {
             showCartNotice(data.message || 'Không thể cập nhật số lượng.', true);
             return;
@@ -373,7 +386,8 @@
                 method: 'DELETE',
                 headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
             });
-            const data = await res.json();
+            const data = await res.json().catch(() => ({}));
+            if (handleSessionRedirect(res, data)) return;
             if (!res.ok || !data.ok) {
                 showCartNotice(data.message || 'Lỗi xóa sản phẩm.', true);
                 return;
@@ -397,7 +411,8 @@
             },
             body: JSON.stringify({ code }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (handleSessionRedirect(res, data)) return;
         fb.classList.remove('d-none', 'text-danger', 'text-success');
         if (!res.ok || !data.ok) {
             fb.classList.add('text-danger');
@@ -415,7 +430,8 @@
             method: 'DELETE',
             headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (handleSessionRedirect(res, data)) return;
         if (res.ok && data.ok) {
             document.getElementById('couponCodeInput').value = '';
             document.getElementById('couponFeedback').classList.add('d-none');
@@ -438,7 +454,8 @@
                     },
                     body: JSON.stringify({ variant_id: Number(this.dataset.variantId), quantity: 1 }),
                 });
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
+                if (handleSessionRedirect(res, data)) return;
                 if (!res.ok || !data.ok) {
                     showCartNotice(data.message || 'Không thể thêm vào giỏ.', true);
                     return;

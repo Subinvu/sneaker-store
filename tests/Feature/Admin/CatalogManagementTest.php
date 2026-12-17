@@ -170,4 +170,56 @@ class CatalogManagementTest extends TestCase
             ->assertOk()
             ->assertDontSee('Running Shoes');
     }
+
+    public function test_admin_can_create_color_via_ajax_with_validation_and_rbac(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($customer)
+            ->postJson(route('admin.colors.store'), [
+                'name' => 'Tím Eva',
+                'hex_code' => '#7c3aed',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.colors.store'), [
+                'name' => '  Tím   Eva ',
+                'hex_code' => '#7c3aed',
+            ])
+            ->assertCreated()
+            ->assertJson([
+                'ok' => true,
+                'color' => [
+                    'name' => 'Tím Eva',
+                    'slug' => 'tim-eva',
+                    'hex_code' => '#7C3AED',
+                    'code' => 'TIM',
+                ],
+            ]);
+
+        $this->assertDatabaseHas('colors', [
+            'name' => 'Tím Eva',
+            'slug' => 'tim-eva',
+            'hex_code' => '#7C3AED',
+        ]);
+
+        // Trùng tên hoặc trùng slug không dấu đều bị chặn
+        $this->actingAs($admin)
+            ->postJson(route('admin.colors.store'), [
+                'name' => 'Tim Eva',
+                'hex_code' => '#7C3AED',
+            ])
+            ->assertUnprocessable();
+
+        // Mã màu sai định dạng HEX bị chặn
+        $this->actingAs($admin)
+            ->postJson(route('admin.colors.store'), [
+                'name' => 'Vàng Chanh',
+                'hex_code' => 'not-a-hex',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('hex_code');
+    }
 }

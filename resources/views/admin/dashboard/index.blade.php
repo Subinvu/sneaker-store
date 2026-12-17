@@ -132,9 +132,18 @@
         {{-- Cảnh báo tồn kho thấp --}}
         <div class="col-lg-5">
             <div class="admin-card overflow-hidden h-100">
-                <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center gap-2">
                     <h2 class="h6 fw-bold mb-0">Cảnh báo tồn kho (≤ 3 đôi)</h2>
-                    <span class="sh-eyebrow">Biến thể</span>
+                    @if($allLowStockVariants->isNotEmpty())
+                        <button type="button"
+                                class="btn btn-sm btn-sh-outline py-1 px-2"
+                                data-bs-toggle="modal"
+                                data-bs-target="#allLowStockModal">
+                            Xem hết ({{ $allLowStockVariants->count() }})
+                        </button>
+                    @else
+                        <span class="sh-eyebrow">Biến thể</span>
+                    @endif
                 </div>
                 <div class="table-responsive">
                     <table class="table admin-table table-hover mb-0">
@@ -149,7 +158,14 @@
                             @forelse($lowStockVariants as $variant)
                                 <tr>
                                     <td>
-                                        <div class="fw-medium small">{{ $variant->sneaker->name ?? '-' }}</div>
+                                        @if($variant->sneaker)
+                                            <a href="{{ route('admin.sneakers.edit', $variant->sneaker) }}"
+                                               class="fw-medium small text-dark text-decoration-none">
+                                                {{ $variant->sneaker->name }}
+                                            </a>
+                                        @else
+                                            <div class="fw-medium small">-</div>
+                                        @endif
                                         <div class="text-muted" style="font-size:0.75rem;">{{ $variant->color->name ?? '-' }} · {{ $variant->sku }}</div>
                                     </td>
                                     <td class="small">EU {{ $variant->size->eu_size ?? '-' }}</td>
@@ -332,6 +348,76 @@
                             @endforelse
                         </tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal xem toàn bộ biến thể cảnh báo tồn kho (≤ 3 đôi) --}}
+    <div class="modal fade" id="allLowStockModal" tabindex="-1" aria-labelledby="allLowStockModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-bottom">
+                    <div>
+                        <h2 class="modal-title h6 fw-bold mb-0" id="allLowStockModalLabel">
+                            Toàn bộ biến thể cảnh báo tồn kho (≤ 3 đôi)
+                        </h2>
+                        <div class="text-muted small">
+                            Tổng cộng {{ $allLowStockVariants->count() }} biến thể cần theo dõi hoặc nhập thêm hàng.
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="table-responsive">
+                        <table class="table admin-table table-hover mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="width: 44px;">#</th>
+                                    <th>Giày / Màu &amp; Mã kho</th>
+                                    <th class="text-nowrap">Size</th>
+                                    <th class="text-end text-nowrap">Tồn kho</th>
+                                    <th class="text-end text-nowrap">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($allLowStockVariants as $variant)
+                                    <tr>
+                                        <td class="text-muted small">{{ $loop->iteration }}</td>
+                                        <td>
+                                            <div class="fw-medium small text-dark">{{ $variant->sneaker->name ?? '-' }}</div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">
+                                                {{ $variant->color->name ?? '-' }} · <span class="font-monospace">{{ $variant->sku }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="small text-nowrap">EU {{ $variant->size->eu_size ?? '-' }}</td>
+                                        <td class="text-end">
+                                            @if($variant->stock === 0)
+                                                <span class="sh-badge sh-badge-danger text-nowrap">Hết (0)</span>
+                                            @else
+                                                <span class="sh-badge sh-badge-warning text-nowrap">Còn {{ $variant->stock }}</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-end">
+                                            @if($variant->sneaker)
+                                                <a href="{{ route('admin.sneakers.edit', $variant->sneaker) }}"
+                                                   class="btn btn-sm btn-sh-outline py-1 px-2 text-nowrap">
+                                                    <i class="bi bi-pencil me-1"></i> Cập nhật kho
+                                                </a>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">Tồn kho ổn định.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-sm btn-sh-outline" data-bs-dismiss="modal">Đóng</button>
                 </div>
             </div>
         </div>

@@ -105,6 +105,13 @@ class OrderService
                     );
                 }
 
+                if ($lockedCoupon->hasBeenUsedBy($user->id)) {
+                    session()->forget('coupon_code');
+                    throw new RuntimeException(
+                        "Bạn đã sử dụng mã giảm giá {$lockedCoupon->code} trước đó. Vui lòng kiểm tra lại giỏ hàng."
+                    );
+                }
+
                 $coupon = $lockedCoupon;
                 $discountAmount = $coupon->calculateDiscount($subtotal);
             }

@@ -41,12 +41,15 @@ class DashboardController extends Controller
             ->get();
 
         // Biến thể sắp hết hàng (stock <= 3), loại bỏ sản phẩm đã xóa mềm
-        $lowStockVariants = SneakerVariant::with(['sneaker', 'color', 'size'])
+        $allLowStockVariants = SneakerVariant::with(['sneaker', 'color', 'size'])
             ->whereHas('sneaker')
             ->where('stock', '<=', 3)
             ->orderBy('stock')
-            ->limit(6)
+            ->orderBy('sneaker_id')
+            ->orderBy('size_id')
             ->get();
+
+        $lowStockVariants = $allLowStockVariants->take(6);
 
         // 5 đơn hàng gần nhất
         $recentOrders = Order::with('user')
@@ -152,6 +155,7 @@ class DashboardController extends Controller
             'totalCustomers',
             'topSneakers',
             'lowStockVariants',
+            'allLowStockVariants',
             'recentOrders',
             'revenueChartLabels',
             'revenueChartData',

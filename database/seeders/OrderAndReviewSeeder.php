@@ -38,7 +38,7 @@ class OrderAndReviewSeeder extends Seeder
                 'district' => null,
                 'ward' => 'Phường Chợ Quán',
                 'address_detail' => '256 Nguyễn Văn Cừ',
-                'use_coupon' => true,
+                'use_coupon' => false,
                 'variant_offsets' => [0, 8],
             ],
             [
@@ -51,7 +51,7 @@ class OrderAndReviewSeeder extends Seeder
                 'district' => null,
                 'ward' => 'Phường Xuân Hòa',
                 'address_detail' => '88 Cách Mạng Tháng 8',
-                'use_coupon' => false,
+                'use_coupon' => true,
                 'variant_offsets' => [14],
             ],
             [

@@ -570,5 +570,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/pdp.js') }}" defer></script>
+    <script src="{{ asset('js/pdp.js') }}?v={{ filemtime(public_path('js/pdp.js')) }}" defer></script>
 @endpush

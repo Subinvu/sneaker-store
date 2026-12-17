@@ -42,6 +42,18 @@ class Coupon extends Model
         return $this->hasMany(Order::class);
     }
 
+    public function hasBeenUsedBy(?int $userId): bool
+    {
+        if (! $userId) {
+            return false;
+        }
+
+        return $this->orders()
+            ->where('user_id', $userId)
+            ->where('order_status', '!=', 'cancelled')
+            ->exists();
+    }
+
     public function isValidForAmount(int $subtotal): bool
     {
         if (! $this->is_active) {

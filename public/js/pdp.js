@@ -349,7 +349,17 @@
                         }),
                     });
 
+                    if (response.status === 419) {
+                        window.location.reload();
+                        return;
+                    }
+
                     const data = await response.json();
+
+                    if ((response.status === 401 || response.status === 403) && data?.redirect) {
+                        window.location.href = data.redirect;
+                        return;
+                    }
 
                     if (!response.ok || !data.ok) {
                         throw new Error(data.message || 'Không thể thêm vào giỏ hàng.');

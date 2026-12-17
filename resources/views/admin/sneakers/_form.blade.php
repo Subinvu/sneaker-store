@@ -99,10 +99,20 @@
                 <div class="sh-eyebrow">
                     2. Biến thể sản phẩm (<span id="variants-count-badge">{{ count($variantRows) }}</span>)
                 </div>
-                <button type="button" id="add-variant-btn" class="btn btn-sm btn-sh-primary">
-                    <i class="bi bi-plus-lg me-1"></i> Thêm biến thể
-                </button>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button"
+                            class="btn btn-sm btn-sh-outline"
+                            data-bs-toggle="modal"
+                            data-bs-target="#addColorModal">
+                        <i class="bi bi-palette me-1"></i> Thêm màu
+                    </button>
+                    <button type="button" id="add-variant-btn" class="btn btn-sm btn-sh-primary">
+                        <i class="bi bi-plus-lg me-1"></i> Thêm biến thể
+                    </button>
+                </div>
             </div>
+
+            <div id="color-added-feedback" class="alert alert-success py-2 small mb-3 d-none"></div>
 
             @error('variants')
                 <div class="alert alert-danger py-2 small mb-3">{{ $message }}</div>
@@ -580,6 +590,57 @@
 </template>
 
 @push('scripts')
+{{-- Modal thêm màu sắc nhanh bằng AJAX (đặt ngoài <form> chính để không lồng thẻ form) --}}
+<div class="modal fade" id="addColorModal" tabindex="-1" aria-labelledby="addColorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-bottom">
+                <h2 class="modal-title h6 fw-bold mb-0" id="addColorModalLabel">Thêm màu sắc mới</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div id="add-color-error" class="alert alert-danger py-2 small d-none"></div>
+
+                <div class="mb-3">
+                    <label for="new-color-name" class="form-label fw-medium small text-dark mb-1">
+                        Tên màu sắc <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           id="new-color-name"
+                           class="form-control form-control-sm"
+                           maxlength="60"
+                           placeholder="Nhập tên màu sắc">
+                </div>
+
+                <div class="mb-1">
+                    <label for="new-color-hex" class="form-label fw-medium small text-dark mb-1">
+                        Mã màu hiển thị <span class="text-danger">*</span>
+                    </label>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="color"
+                               id="new-color-picker"
+                               value="#111827"
+                               class="form-control form-control-color form-control-sm"
+                               title="Chọn màu">
+                        <input type="text"
+                               id="new-color-hex"
+                               value="#111827"
+                               maxlength="7"
+                               class="form-control form-control-sm font-monospace"
+                               placeholder="#111827">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-sm btn-sh-outline" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" id="save-new-color-btn" class="btn btn-sm btn-sh-primary">
+                    <i class="bi bi-check-lg me-1"></i> Lưu màu
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     // 1. Preview ảnh đại diện (Thumbnail) ngay khi chọn file
@@ -745,6 +806,128 @@ document.addEventListener('DOMContentLoaded', function () {
                     deleteGalleryForm.submit();
                 }
             });
+        });
+    }
+
+    // 5. Thêm màu sắc nhanh bằng AJAX Modal và đồng bộ vào toàn bộ dropdown màu trên trang
+    const colorModalEl = document.getElementById('addColorModal');
+    const colorNameInput = document.getElementById('new-color-name');
+    const colorPicker = document.getElementById('new-color-picker');
+    const colorHexInput = document.getElementById('new-color-hex');
+    const colorErrBox = document.getElementById('add-color-error');
+    const saveColorBtn = document.getElementById('save-new-color-btn');
+    const colorFeedback = document.getElementById('color-added-feedback');
+
+    if (colorPicker && colorHexInput) {
+        colorPicker.addEventListener('input', function () {
+            colorHexInput.value = this.value.toUpperCase();
+        });
+        colorHexInput.addEventListener('input', function () {
+            const val = this.value.trim();
+            if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+                colorPicker.value = val;
+            }
+        });
+    }
+
+    if (colorModalEl) {
+        colorModalEl.addEventListener('shown.bs.modal', function () {
+            if (colorErrBox) {
+                colorErrBox.classList.add('d-none');
+                colorErrBox.textContent = '';
+            }
+            if (colorNameInput) colorNameInput.focus();
+        });
+    }
+
+    function appendColorOptionToSelect(selectEl, color) {
+        if (!selectEl) return;
+        const exists = Array.from(selectEl.options).some((opt) => String(opt.value) === String(color.id));
+        if (exists) return;
+        const opt = document.createElement('option');
+        opt.value = String(color.id);
+        opt.textContent = color.name;
+        if (color.code) {
+            opt.dataset.code = color.code;
+        }
+        selectEl.appendChild(opt);
+    }
+
+    if (saveColorBtn && colorNameInput && colorHexInput) {
+        saveColorBtn.addEventListener('click', async function () {
+            const name = colorNameInput.value.trim();
+            const hexCode = colorHexInput.value.trim();
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+            if (colorErrBox) {
+                colorErrBox.classList.add('d-none');
+                colorErrBox.textContent = '';
+            }
+
+            saveColorBtn.disabled = true;
+            try {
+                const res = await fetch("{{ route('admin.colors.store') }}", {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ name, hex_code: hexCode }),
+                });
+
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) {
+                    const firstErr = data?.errors ? Object.values(data.errors)[0]?.[0] : null;
+                    if (colorErrBox) {
+                        colorErrBox.textContent = firstErr || data.message || 'Không thể thêm màu mới.';
+                        colorErrBox.classList.remove('d-none');
+                    }
+                    return;
+                }
+
+                const newColor = data.color;
+                // Đồng bộ vào mọi dropdown biến thể hiện có
+                document.querySelectorAll('select.variant-color').forEach(function (sel) {
+                    appendColorOptionToSelect(sel, newColor);
+                });
+                // Đồng bộ vào <template> cho các dòng biến thể thêm mới sau này
+                if (template && template.content) {
+                    const tplSelect = template.content.querySelector('select.variant-color');
+                    appendColorOptionToSelect(tplSelect, newColor);
+                }
+                // Đồng bộ vào ô Gắn màu cho ảnh mới ở mục 3
+                appendColorOptionToSelect(document.getElementById('gallery_color_id'), newColor);
+
+                // Tự chọn màu mới cho dòng biến thể cuối nếu dòng đó chưa chọn màu
+                const rows = tbody ? tbody.querySelectorAll('tr.variant-row') : [];
+                if (rows.length > 0) {
+                    const lastRow = rows[rows.length - 1];
+                    const lastSel = lastRow.querySelector('select.variant-color');
+                    if (lastSel && lastSel.value === '') {
+                        lastSel.value = String(newColor.id);
+                        updateRowSkuPreview(lastRow);
+                    }
+                }
+
+                colorNameInput.value = '';
+                if (colorFeedback) {
+                    colorFeedback.textContent = data.message;
+                    colorFeedback.classList.remove('d-none');
+                }
+                if (colorModalEl && window.bootstrap) {
+                    const modalInstance = window.bootstrap.Modal.getInstance(colorModalEl)
+                        || new window.bootstrap.Modal(colorModalEl);
+                    modalInstance.hide();
+                }
+            } catch (err) {
+                if (colorErrBox) {
+                    colorErrBox.textContent = 'Có lỗi kết nối, vui lòng thử lại.';
+                    colorErrBox.classList.remove('d-none');
+                }
+            } finally {
+                saveColorBtn.disabled = false;
+            }
         });
     }
 });

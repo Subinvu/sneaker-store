@@ -41,7 +41,7 @@
                             <x-input name="email" type="email" label="Email" :value="$user->email" autocomplete="username" required />
                         </div>
                         <div class="col-md-6">
-                            <x-input name="phone" label="Số điện thoại" :value="$user->phone" placeholder="Nhập số điện thoại" autocomplete="tel" />
+                            <x-input name="phone" type="tel" label="Số điện thoại" :value="$user->phone" placeholder="Nhập số điện thoại 10 chữ số" maxlength="15" autocomplete="tel" />
                         </div>
                         <div class="col-md-6">
                             <x-input name="address" label="Địa chỉ liên hệ" :value="$user->address" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành phố..." autocomplete="street-address" />

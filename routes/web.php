@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ColorController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
@@ -25,16 +26,18 @@ use Illuminate\Support\Facades\Route;
 | 1. PHÂN HỆ KHÁCH HÀNG (STOREFRONT)
 |--------------------------------------------------------------------------
 */
-Route::get('/', [HomeController::class, 'index'])->name('shop.home');
+Route::middleware('active')->group(function () {
+    Route::get('/', [HomeController::class, 'index'])->name('shop.home');
 
-// [TV 4] Danh sách lọc sản phẩm, chi tiết giày, tìm kiếm live AJAX, Wishlist & Review
-Route::get('/sneakers', [ProductController::class, 'index'])->name('shop.products.index');
-Route::get('/sneakers/{sneaker:slug}', [ProductController::class, 'show'])
-    ->where('sneaker', '[a-z0-9-]+')
-    ->name('shop.products.show');
-Route::get('/api/sneakers/search', [ProductController::class, 'ajaxSearch'])
-    ->middleware('throttle:60,1')
-    ->name('api.sneakers.search');
+    // [TV 4] Danh sách lọc sản phẩm, chi tiết giày, tìm kiếm live AJAX
+    Route::get('/sneakers', [ProductController::class, 'index'])->name('shop.products.index');
+    Route::get('/sneakers/{sneaker:slug}', [ProductController::class, 'show'])
+        ->where('sneaker', '[a-z0-9-]+')
+        ->name('shop.products.show');
+    Route::get('/api/sneakers/search', [ProductController::class, 'ajaxSearch'])
+        ->middleware('throttle:60,1')
+        ->name('api.sneakers.search');
+});
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('shop.wishlist.index');
@@ -111,6 +114,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('sneakers/{sneaker}/images/{image}', [SneakerController::class, 'destroyImage'])
             ->whereNumber(['sneaker', 'image'])
             ->name('sneakers.images.destroy');
+        Route::post('colors', [ColorController::class, 'store'])->name('colors.store');
 
         // [TV 3] CRUD Thương hiệu, Danh mục, Banner, Mã giảm giá, User & Review
         Route::resource('brands', BrandController::class)->except(['show']);

@@ -24,9 +24,13 @@ class EnsureUserIsActive
             $message = 'Tài khoản của bạn hiện đang bị khóa. Vui lòng liên hệ hỗ trợ.';
 
             if ($request->expectsJson()) {
+                $request->session()->flash('error', $message);
+
                 return response()->json([
                     'ok' => false,
+                    'locked' => true,
                     'message' => $message,
+                    'redirect' => route('login'),
                 ], 403);
             }
 

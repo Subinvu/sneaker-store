@@ -189,6 +189,14 @@
                         signal: activeController.signal,
                     });
 
+                    if (response.status === 403) {
+                        const lockedData = await response.json().catch(() => ({}));
+                        if (lockedData?.redirect) {
+                            window.location.href = lockedData.redirect;
+                            return;
+                        }
+                    }
+
                     if (!response.ok) {
                         throw new Error('Search request failed');
                     }
@@ -318,7 +326,16 @@
                     return;
                 }
 
+                if (response.status === 419) {
+                    window.location.reload();
+                    return;
+                }
+
                 const data = await response.json();
+                if (response.status === 403 && data?.redirect) {
+                    window.location.href = data.redirect;
+                    return;
+                }
                 if (!response.ok || !data.ok) {
                     throw new Error(data.message || 'Không thể cập nhật danh sách yêu thích.');
                 }

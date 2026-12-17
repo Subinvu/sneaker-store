@@ -28,7 +28,7 @@
                                 <x-input name="customer_name" label="Họ và tên người nhận" :value="$user->name" required />
                             </div>
                             <div class="col-md-6">
-                                <x-input name="customer_phone" label="Số điện thoại" :value="$user->phone" placeholder="Nhập số điện thoại người nhận" required />
+                                <x-input name="customer_phone" type="tel" label="Số điện thoại" :value="$user->phone" placeholder="Nhập số điện thoại 10 chữ số" maxlength="15" autocomplete="tel" required />
                             </div>
                             <div class="col-12">
                                 <x-input name="customer_email" type="email" label="Email nhận xác nhận đơn" :value="$user->email" />
